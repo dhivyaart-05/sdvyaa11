@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Planner | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.planner-layout{max-width:900px;margin:30px auto;padding:20px}
+.planner-item{background:#fff0f5;padding:17px;border-radius:13px;margin:12px 0}
+.planner-item h3{color:#a53d69}
+.item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.item-actions button{padding:9px 13px}
+.completed{opacity:.6;text-decoration:line-through}
+</style>
+</head>
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="todo-list.html">To-Do</a>
+<a href="calendar.html">Calendar</a>
+<a href="#" onclick="logout();return false;">Logout</a>
+</nav>
+</header>
+
+<main class="planner-layout">
+<h1 class="page-title">📅 My Daily Planner</h1>
+<p>Plan your day and organize your activities.</p>
+
+<section class="content-card">
+<h2>Add Daily Activity 🌷</h2>
+
+<form id="plannerForm">
+<input type="hidden" id="planId">
+
+<div class="form-group">
+<label>Activity Name</label>
+<input id="planName" type="text" placeholder="Example: Study Web Technology" required>
+</div>
+
+<div class="form-group">
+<label>Date</label>
+<input id="planDate" type="date" required>
+</div>
+
+<div class="form-group">
+<label>Time</label>
+<input id="planTime" type="time" required>
+</div>
+
+<div class="form-group">
+<label>Category</label>
+<select id="planCategory">
+<option>Study</option>
+<option>Work</option>
+<option>Personal</option>
+<option>Health</option>
+<option>Family</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Description</label>
+<textarea id="planDescription" placeholder="Write your activity details..."></textarea>
+</div>
+
+<button class="action-btn" type="submit" id="planSubmit">➕ Add Activity</button>
+<button class="action-btn delete-btn" type="button" onclick="resetPlanForm()">Clear</button>
+<p id="planMessage" class="success-message"></p>
+</form>
+</section>
+
+<section class="content-card">
+<h2>🔎 Find Activities</h2>
+<input type="date" id="planFilter">
+<button class="action-btn" onclick="renderPlans()">Search Date</button>
+<button class="action-btn" onclick="clearPlanFilter()">Show All</button>
+</section>
+
+<section class="content-card">
+<h2>My Activities</h2>
+<div id="planList"></div>
+</section>
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+<script>
+const PLAN_KEY = "herDailyPlans";
+
+function getPlans(){
+    return JSON.parse(localStorage.getItem(PLAN_KEY)||"[]");
+}
+
+function savePlans(data){
+    localStorage.setItem(PLAN_KEY,JSON.stringify(data));
+}
+
+function resetPlanForm(){
+    document.getElementById("plannerForm").reset();
+    document.getElementById("planId").value="";
+    document.getElementById("planSubmit").textContent="➕ Add Activity";
+    document.getElementById("planMessage").textContent="";
+}
+
+document.getElementById("plannerForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    let plans=getPlans();
+    const id=document.getElementById("planId").value;
+
+    const plan={
+        id:id ? Number(id) : Date.now(),
+        name:document.getElementById("planName").value.trim(),
+        date:document.getElementById("planDate").value,
+        time:document.getElementById("planTime").value,
+        category:document.getElementById("planCategory").value,
+        description:document.getElementById("planDescription").value.trim(),
+        completed:id ? (plans.find(p=>p.id===Number(id))?.completed||false) : false
+    };
+
+    if(!plan.name){
+        alert("Enter an activity name.");
+        return;
+    }
+
+    if(id){
+        plans=plans.map(p=>p.id===Number(id)?plan:p);
+    }else{
+        plans.push(plan);
+    }
+
+    savePlans(plans);
+    document.getElementById("planMessage").textContent="Activity saved successfully! 💗";
+    resetPlanForm();
+    renderPlans();
+});
+
+function editPlan(id){
+    const p=getPlans().find(x=>x.id===id);
+    if(!p)return;
+
+    document.getElementById("planId").value=p.id;
+    document.getElementById("planName").value=p.name;
+    document.getElementById("planDate").value=p.date;
+    document.getElementById("planTime").value=p.time;
+    document.getElementById("planCategory").value=p.category;
+    document.getElementById("planDescription").value=p.description;
+    document.getElementById("planSubmit").textContent="💾 Update Activity";
+
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function completePlan(id){
+    const plans=getPlans().map(p=>{
+        if(p.id===id)p.completed=!p.completed;
+        return p;
+    });
+    savePlans(plans);
+    renderPlans();
+}
+
+function deletePlan(id){
+    if(!confirm("Delete this activity?"))return;
+    savePlans(getPlans().filter(p=>p.id!==id));
+    renderPlans();
+}
+
+function clearPlanFilter(){
+    document.getElementById("planFilter").value="";
+    renderPlans();
+}
+
+function renderPlans(){
+    const list=document.getElementById("planList");
+    const filter=document.getElementById("planFilter").value;
+    let plans=getPlans();
+
+    if(filter)plans=plans.filter(p=>p.date===filter);
+
+    plans.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    list.innerHTML="";
+
+    if(!plans.length){
+        list.textContent="No activities found. Add your first activity! 🌸";
+        return;
+    }
+
+    plans.forEach(p=>{
+        const card=document.createElement("div");
+        card.className="planner-item";
+
+        const heading=document.createElement("h3");
+        heading.textContent=p.name;
+        if(p.completed)heading.classList.add("completed");
+
+        const details=document.createElement("p");
+        details.textContent="📅 "+p.date+" | ⏰ "+p.time+" | 🏷️ "+p.category;
+
+        const description=document.createElement("p");
+        description.textContent=p.description||"No description";
+
+        const actions=document.createElement("div");
+        actions.className="item-actions";
+
+        actions.innerHTML=`
+            <button class="action-btn" onclick="completePlan(${p.id})">${p.completed?"↩️ Undo":"✓ Complete"}</button>
+            <button class="action-btn" onclick="editPlan(${p.id})">✏️ Edit</button>
+            <button class="action-btn delete-btn" onclick="deletePlan(${p.id})">🗑️ Delete</button>`;
+
+        card.append(heading,details,description,actions);
+        list.appendChild(card);
+    });
+}
+
+document.getElementById("planFilter").addEventListener("change",renderPlans);
+renderPlans();
+</script>
+</body>
+</html>

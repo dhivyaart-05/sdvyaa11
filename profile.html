@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | HER-DAILY</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="main-header">
+    <a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+    <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="settings.html">Settings</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </nav>
+</header>
+
+<main class="page-container">
+
+    <h1 class="page-title">My Personal Profile 💗</h1>
+    <p>Manage your personal information.</p>
+
+    <div class="content-card" style="max-width:650px;margin:auto;">
+
+        <div style="text-align:center;margin-bottom:25px;">
+            <div style="font-size:75px;">👩🏻‍💻</div>
+            <h2 id="profileHeading">My Profile</h2>
+            <p>HER-DAILY Member</p>
+        </div>
+
+        <form id="profileForm">
+
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="profileName" required>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="profileEmail" disabled>
+            </div>
+
+            <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" id="profileDOB">
+            </div>
+
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="profilePhone"
+                placeholder="Enter phone number">
+            </div>
+
+            <div class="form-group">
+                <label>About Me</label>
+                <textarea id="profileAbout"
+                placeholder="Write something about yourself..."></textarea>
+            </div>
+
+            <button type="submit" class="action-btn">
+                💾 Save Changes
+            </button>
+
+            <button type="button" class="action-btn delete-btn"
+            onclick="logout()">
+                Logout
+            </button>
+
+            <p id="profileMessage"></p>
+
+        </form>
+    </div>
+
+</main>
+
+<footer>
+    © 2026 HER-DAILY. All Rights Reserved. 🌸
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

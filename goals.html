@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Goals | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.goal-layout{max-width:950px;margin:30px auto;padding:20px}
+.goal-item{background:#fff0f5;padding:20px;border-radius:15px;margin:14px 0}
+.goal-item h3{color:#a53d69}
+.goal-progress{height:13px;background:#efdce5;border-radius:20px;overflow:hidden;margin:12px 0}
+.goal-fill{height:100%;background:linear-gradient(90deg,#bd4e7d,#ed91b0);border-radius:20px}
+.goal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.goal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.goal-stat{background:#fff0f5;padding:20px;border-radius:12px;text-align:center}
+.goal-stat h2{color:#b94e78}
+@media(max-width:500px){.goal-stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="todo-list.html">To-Do List</a>
+<a href="self-care.html">Self-Care</a>
+<a href="#" onclick="logout();return false;">Logout</a>
+</nav>
+</header>
+
+<main class="goal-layout">
+<h1 class="page-title">🎯 My Personal Goals</h1>
+<p>Dream big, start small and celebrate your progress.</p>
+
+<section class="content-card">
+<h2>My Goal Statistics</h2>
+
+<div class="goal-stats">
+<div class="goal-stat">
+<h2 id="goalTotal">0</h2>
+<p>Total Goals</p>
+</div>
+
+<div class="goal-stat">
+<h2 id="goalCompleted">0</h2>
+<p>Completed Goals</p>
+</div>
+
+<div class="goal-stat">
+<h2 id="goalActive">0</h2>
+<p>Active Goals</p>
+</div>
+</div>
+</section>
+
+<section class="content-card">
+<h2>➕ Create a New Goal</h2>
+
+<form id="goalForm">
+<input type="hidden" id="goalId">
+
+<div class="form-group">
+<label>Goal Name</label>
+<input type="text" id="goalName" placeholder="Example: Complete my DIT studies" required>
+</div>
+
+<div class="form-group">
+<label>Category</label>
+<select id="goalCategory">
+<option>Education</option>
+<option>Career</option>
+<option>Health</option>
+<option>Personal Growth</option>
+<option>Finance</option>
+<option>Family</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Target Date</label>
+<input type="date" id="goalDate" required>
+</div>
+
+<div class="form-group">
+<label>Goal Description</label>
+<textarea id="goalDescription" placeholder="Why is this goal important to you?"></textarea>
+</div>
+
+<div class="form-group">
+<label>Current Progress (%)</label>
+<input type="number" id="goalProgressInput" min="0" max="100" value="0" required>
+</div>
+
+<button type="submit" class="action-btn" id="goalSubmit">➕ Save Goal</button>
+<button type="button" class="action-btn delete-btn" onclick="resetGoal()">Clear</button>
+
+<p id="goalMessage" class="success-message"></p>
+</form>
+</section>
+
+<section class="content-card">
+<h2>My Goals 🌷</h2>
+
+<input type="search" id="goalSearch" placeholder="Search your goals...">
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+<button class="action-btn" onclick="filterGoals('all')">All</button>
+<button class="action-btn" onclick="filterGoals('active')">Active</button>
+<button class="action-btn" onclick="filterGoals('completed')">Completed</button>
+</div>
+
+<div id="goalList"></div>
+</section>
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+<script>
+const GOAL_KEY="herDailyGoals";
+let goalFilter="all";
+
+function getGoals(){
+    return JSON.parse(localStorage.getItem(GOAL_KEY)||"[]");
+}
+
+function saveGoals(data){
+    localStorage.setItem(GOAL_KEY,JSON.stringify(data));
+}
+
+function resetGoal(){
+    document.getElementById("goalForm").reset();
+    document.getElementById("goalId").value="";
+    document.getElementById("goalProgressInput").value=0;
+    document.getElementById("goalSubmit").textContent="➕ Save Goal";
+}
+
+document.getElementById("goalForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    let goals=getGoals();
+    const id=document.getElementById("goalId").value;
+
+    const progress=Number(document.getElementById("goalProgressInput").value);
+
+    if(progress<0||progress>100||!Number.isFinite(progress)){
+        alert("Progress must be between 0 and 100.");
+        return;
+    }
+
+    const goal={
+        id:id?Number(id):Date.now(),
+        name:document.getElementById("goalName").value.trim(),
+        category:document.getElementById("goalCategory").value,
+        date:document.getElementById("goalDate").value,
+        description:document.getElementById("goalDescription").value.trim(),
+        progress:progress,
+        completed:progress===100
+    };
+
+    if(id){
+        goals=goals.map(g=>g.id===Number(id)?goal:g);
+    }else{
+        goals.push(goal);
+    }
+
+    saveGoals(goals);
+    resetGoal();
+
+    document.getElementById("goalMessage").textContent=
+        "Your goal has been saved successfully! 🎯";
+
+    renderGoals();
+});
+
+function editGoal(id){
+    const g=getGoals().find(x=>x.id===id);
+    if(!g)return;
+
+    document.getElementById("goalId").value=g.id;
+    document.getElementById("goalName").value=g.name;
+    document.getElementById("goalCategory").value=g.category;
+    document.getElementById("goalDate").value=g.date;
+    document.getElementById("goalDescription").value=g.description||"";
+    document.getElementById("goalProgressInput").value=g.progress;
+
+    document.getElementById("goalSubmit").textContent="💾 Update Goal";
+
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function updateGoalProgress(id,amount){
+    const goals=getGoals().map(g=>{
+        if(g.id===id){
+            g.progress=Math.max(0,Math.min(100,g.progress+amount));
+            g.completed=g.progress===100;
+        }
+        return g;
+    });
+
+    saveGoals(goals);
+    renderGoals();
+}
+
+function deleteGoal(id){
+    if(!confirm("Are you sure you want to delete this goal?"))return;
+
+    saveGoals(getGoals().filter(g=>g.id!==id));
+    renderGoals();
+}
+
+function filterGoals(filter){
+    goalFilter=filter;
+    renderGoals();
+}
+
+document.getElementById("goalSearch").addEventListener("input",renderGoals);
+
+function renderGoals(){
+    const all=getGoals();
+    const completed=all.filter(g=>g.completed).length;
+
+    document.getElementById("goalTotal").textContent=all.length;
+    document.getElementById("goalCompleted").textContent=completed;
+    document.getElementById("goalActive").textContent=all.length-completed;
+
+    const search=document.getElementById("goalSearch").value.toLowerCase();
+
+    let goals=all.filter(g=>g.name.toLowerCase().includes(search));
+
+    if(goalFilter==="active"){
+        goals=goals.filter(g=>!g.completed);
+    }
+
+    if(goalFilter==="completed"){
+        goals=goals.filter(g=>g.completed);
+    }
+
+    const list=document.getElementById("goalList");
+    list.innerHTML="";
+
+    if(!goals.length){
+        list.textContent="No goals found. Start creating your goals! 🌸";
+        return;
+    }
+
+    goals.slice().reverse().forEach(g=>{
+        const card=document.createElement("div");
+        card.className="goal-item";
+
+        const heading=document.createElement("h3");
+        heading.textContent="🎯 "+g.name;
+
+        const category=document.createElement("p");
+        category.textContent="Category: "+g.category;
+
+        const date=document.createElement("p");
+        date.textContent="Target Date: "+g.date;
+
+        const description=document.createElement("p");
+        description.textContent=g.description||"No description";
+
+        const percentage=document.createElement("p");
+        percentage.textContent=g.progress+"% completed";
+
+        const bar=document.createElement("div");
+        bar.className="goal-progress";
+
+        const fill=document.createElement("div");
+        fill.className="goal-fill";
+        fill.style.width=g.progress+"%";
+        bar.appendChild(fill);
+
+        const status=document.createElement("p");
+        status.textContent=g.completed?"🏆 Goal Completed!":"🌱 Keep going!";
+
+        const actions=document.createElement("div");
+        actions.className="goal-actions";
+
+        actions.innerHTML=`
+        <button class="action-btn" onclick="updateGoalProgress(${g.id},10)">+10%</button>
+        <button class="action-btn" onclick="updateGoalProgress(${g.id},-10)">-10%</button>
+        <button class="action-btn" onclick="editGoal(${g.id})">✏️ Edit</button>
+        <button class="action-btn delete-btn" onclick="deleteGoal(${g.id})">🗑️ Delete</button>`;
+
+        card.append(heading,category,date,description,percentage,bar,status,actions);
+        list.appendChild(card);
+    });
+}
+
+renderGoals();
+</script>
+</body>
+</html>

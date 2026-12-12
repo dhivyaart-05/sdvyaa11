@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.calendar-layout{max-width:950px;margin:30px auto;padding:20px}
+.calendar-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calendar-day,.calendar-cell{background:#fff0f5;border-radius:9px;text-align:center;padding:12px 3px;min-height:60px}
+.calendar-day{font-weight:bold;color:#a53d69;background:#f9dce8}
+.calendar-cell{cursor:pointer;position:relative}
+.calendar-cell:hover{background:#f5c9dc}
+.calendar-cell.today{border:2px solid #c44f80}
+.calendar-cell.selected{background:#c44f80;color:white}
+.calendar-cell.has-event:after{content:"•";display:block;color:#b94e78;font-size:22px;line-height:12px}
+.calendar-cell.selected.has-event:after{color:white}
+.calendar-event{background:#fff0f5;padding:14px;border-radius:12px;margin:10px 0}
+@media(max-width:500px){.calendar-cell,.calendar-day{min-height:45px;padding:9px 1px;font-size:12px}.calendar-layout{padding:8px}}
+</style>
+</head>
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="daily-planner.html">Planner</a>
+<a href="reminders.html">Reminders</a>
+<a href="#" onclick="logout();return false;">Logout</a>
+</nav>
+</header>
+
+<main class="calendar-layout">
+<h1 class="page-title">🗓️ My Calendar</h1>
+<p>Remember your important dates and special events.</p>
+
+<section class="content-card">
+<div class="calendar-header">
+<button class="action-btn" onclick="changeMonth(-1)">← Previous</button>
+<h2 id="monthTitle" style="color:#a53d69;text-align:center"></h2>
+<button class="action-btn" onclick="changeMonth(1)">Next →</button>
+</div>
+
+<div class="calendar-grid" id="calendarGrid">
+</div>
+
+<p style="margin-top:15px;font-size:13px">
+<span style="color:#c44f80">●</span> Today
+<span style="margin-left:12px">• Event saved</span>
+</p>
+</section>
+
+<section class="content-card">
+<h2 id="selectedDateTitle">Select a Date</h2>
+<div id="selectedEvents"></div>
+</section>
+
+<section class="content-card">
+<h2>➕ Add Calendar Event</h2>
+<form id="eventForm">
+<input type="hidden" id="eventId">
+
+<div class="form-group">
+<label>Event Name</label>
+<input type="text" id="eventName" placeholder="Example: Birthday or Assignment Due" required>
+</div>
+
+<div class="form-group">
+<label>Event Date</label>
+<input type="date" id="eventDate" required>
+</div>
+
+<div class="form-group">
+<label>Event Time</label>
+<input type="time" id="eventTime">
+</div>
+
+<div class="form-group">
+<label>Description</label>
+<textarea id="eventDescription" placeholder="Event details..."></textarea>
+</div>
+
+<button class="action-btn" type="submit" id="eventSubmit">➕ Save Event</button>
+<button class="action-btn delete-btn" type="button" onclick="resetEvent()">Clear</button>
+<p id="eventMessage" class="success-message"></p>
+</form>
+</section>
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+<script>
+const EVENT_KEY="herDailyEvents";
+let currentMonth=new Date().getMonth();
+let currentYear=new Date().getFullYear();
+let selectedDate=new Date().toISOString().slice(0,10);
+
+function getEvents(){
+    return JSON.parse(localStorage.getItem(EVENT_KEY)||"[]");
+}
+
+function saveEvents(events){
+    localStorage.setItem(EVENT_KEY,JSON.stringify(events));
+}
+
+function dateString(y,m,d){
+    return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+}
+
+function drawCalendar(){
+    const grid=document.getElementById("calendarGrid");
+    const title=document.getElementById("monthTitle");
+    grid.innerHTML="";
+
+    title.textContent=new Date(currentYear,currentMonth,1)
+        .toLocaleDateString("en",{month:"long",year:"numeric"});
+
+    ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(day=>{
+        const cell=document.createElement("div");
+        cell.className="calendar-day";
+        cell.textContent=day;
+        grid.appendChild(cell);
+    });
+
+    const firstDay=new Date(currentYear,currentMonth,1).getDay();
+    const days=new Date(currentYear,currentMonth+1,0).getDate();
+    const today=new Date().toISOString().slice(0,10);
+    const events=getEvents();
+
+    for(let i=0;i<firstDay;i++){
+        grid.appendChild(document.createElement("div"));
+    }
+
+    for(let day=1;day<=days;day++){
+        const date=dateString(currentYear,currentMonth,day);
+        const cell=document.createElement("div");
+        cell.className="calendar-cell";
+        cell.textContent=day;
+
+        if(date===today)cell.classList.add("today");
+        if(date===selectedDate)cell.classList.add("selected");
+        if(events.some(e=>e.date===date))cell.classList.add("has-event");
+
+        cell.addEventListener("click",()=>{
+            selectedDate=date;
+            document.getElementById("eventDate").value=date;
+            drawCalendar();
+            showSelectedEvents();
+        });
+
+        grid.appendChild(cell);
+    }
+}
+
+function changeMonth(amount){
+    currentMonth+=amount;
+    if(currentMonth>11){currentMonth=0;currentYear++;}
+    if(currentMonth<0){currentMonth=11;currentYear--;}
+    drawCalendar();
+}
+
+function showSelectedEvents(){
+    const container=document.getElementById("selectedEvents");
+    const events=getEvents().filter(e=>e.date===selectedDate);
+
+    document.getElementById("selectedDateTitle").textContent=
+        "Events for "+selectedDate;
+
+    container.innerHTML="";
+
+    if(!events.length){
+        container.textContent="No events on this date.";
+        return;
+    }
+
+    events.forEach(e=>{
+        const card=document.createElement("div");
+        card.className="calendar-event";
+
+        const heading=document.createElement("h3");
+        heading.textContent="🌸 "+e.name;
+
+        const detail=document.createElement("p");
+        detail.textContent="⏰ "+(e.time||"No time specified");
+
+        const description=document.createElement("p");
+        description.textContent=e.description||"";
+
+        const actions=document.createElement("div");
+        actions.innerHTML=`
+        <button class="action-btn" onclick="editEvent(${e.id})">✏️ Edit</button>
+        <button class="action-btn delete-btn" onclick="deleteEvent(${e.id})">🗑️ Delete</button>`;
+
+        card.append(heading,detail,description,actions);
+        container.appendChild(card);
+    });
+}
+
+function resetEvent(){
+    document.getElementById("eventForm").reset();
+    document.getElementById("eventId").value="";
+    document.getElementById("eventDate").value=selectedDate;
+    document.getElementById("eventSubmit").textContent="➕ Save Event";
+}
+
+document.getElementById("eventForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    let events=getEvents();
+    const id=document.getElementById("eventId").value;
+
+    const eventData={
+        id:id?Number(id):Date.now(),
+        name:document.getElementById("eventName").value.trim(),
+        date:document.getElementById("eventDate").value,
+        time:document.getElementById("eventTime").value,
+        description:document.getElementById("eventDescription").value.trim()
+    };
+
+    if(id){
+        events=events.map(e=>e.id===Number(id)?eventData:e);
+    }else{
+        events.push(eventData);
+    }
+
+    saveEvents(events);
+    selectedDate=eventData.date;
+    currentMonth=new Date(selectedDate+"T12:00:00").getMonth();
+    currentYear=new Date(selectedDate+"T12:00:00").getFullYear();
+
+    resetEvent();
+    document.getElementById("eventMessage").textContent="Event saved successfully! 💗";
+    drawCalendar();
+    showSelectedEvents();
+});
+
+function editEvent(id){
+    const e=getEvents().find(x=>x.id===id);
+    if(!e)return;
+
+    document.getElementById("eventId").value=e.id;
+    document.getElementById("eventName").value=e.name;
+    document.getElementById("eventDate").value=e.date;
+    document.getElementById("eventTime").value=e.time||"";
+    document.getElementById("eventDescription").value=e.description||"";
+    document.getElementById("eventSubmit").textContent="💾 Update Event";
+
+    window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+function deleteEvent(id){
+    if(!confirm("Delete this event?"))return;
+    saveEvents(getEvents().filter(e=>e.id!==id));
+    drawCalendar();
+    showSelectedEvents();
+}
+
+document.getElementById("eventDate").addEventListener("change",function(){
+    selectedDate=this.value;
+    const d=new Date(selectedDate+"T12:00:00");
+    currentMonth=d.getMonth();
+    currentYear=d.getFullYear();
+    drawCalendar();
+    showSelectedEvents();
+});
+
+document.getElementById("eventDate").value=selectedDate;
+drawCalendar();
+showSelectedEvents();
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Us | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f8;color:#49343e;font-family:Arial,sans-serif}
+header{background:#d96b91;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header a{color:white;text-decoration:none;margin:5px;font-weight:bold}
+main{max-width:850px;margin:30px auto;padding:0 16px}
+.panel{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 15px #0000000d}
+h1,h2{color:#a9436a}
+input,textarea,select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #e5bdcc;border-radius:9px;font-size:15px}
+button{border:0;border-radius:8px;padding:11px 16px;margin:4px;background:#d96b91;color:white;cursor:pointer}
+.danger{background:#c7465c}
+.message{border:1px solid #f0d6e0;padding:15px;border-radius:12px;margin:12px 0}
+.small{font-size:13px;color:#806b76}
+.success{background:#e7f8ed;color:#24643a;padding:12px;border-radius:8px;display:none}
+.error{color:#b52d49;font-size:13px;margin-top:-8px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <h2 style="color:white;margin:0">🌷 HER-DAILY</h2>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="reviews.html">Reviews</a>
+    <a href="settings.html">Settings</a>
+  </nav>
+</header>
+
+<main>
+  <h1>💌 Contact Us</h1>
+  <p>Have a question or suggestion? Send us a message.</p>
+
+  <section class="panel">
+    <h2>Send a Message</h2>
+    <div id="successMessage" class="success" role="status">
+      Your message has been saved successfully!
+    </div>
+
+    <form id="contactForm" novalidate>
+      <label for="contactName">Full name</label>
+      <input id="contactName" type="text" maxlength="60" required placeholder="Enter your name">
+      <div id="nameError" class="error"></div>
+
+      <label for="contactEmail">Email address</label>
+      <input id="contactEmail" type="email" maxlength="120" required placeholder="example@email.com">
+      <div id="emailError" class="error"></div>
+
+      <label for="contactSubject">Subject</label>
+      <select id="contactSubject" required>
+        <option value="">Choose a subject</option>
+        <option>General Question</option>
+        <option>Technical Support</option>
+        <option>Suggestion</option>
+        <option>Report a Problem</option>
+        <option>Other</option>
+      </select>
+      <div id="subjectError" class="error"></div>
+
+      <label for="contactMessage">Your message</label>
+      <textarea id="contactMessage" rows="6" maxlength="1000" required placeholder="Write your message here..."></textarea>
+      <div id="messageError" class="error"></div>
+
+      <button type="submit">Send Message</button>
+      <button type="reset" style="background:#806b76">Clear Form</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>My Saved Messages</h2>
+    <p class="small">Messages saved on this device in this demonstration.</p>
+    <div id="messageList"></div>
+  </section>
+</main>
+
+<script>
+const CONTACT_KEY = "herDailyContactMessages";
+
+function getMessages(){
+  try{return JSON.parse(localStorage.getItem(CONTACT_KEY)) || [];}
+  catch{return [];}
+}
+
+function saveMessages(items){
+  localStorage.setItem(CONTACT_KEY,JSON.stringify(items));
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function showError(id,message){
+  document.getElementById(id).textContent = message;
+}
+
+function clearErrors(){
+  ["nameError","emailError","subjectError","messageError"].forEach(id=>showError(id,""));
+}
+
+document.getElementById("contactForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  clearErrors();
+  document.getElementById("successMessage").style.display="none";
+
+  const name = document.getElementById("contactName").value.trim();
+  const email = document.getElementById("contactEmail").value.trim();
+  const subject = document.getElementById("contactSubject").value;
+  const message = document.getElementById("contactMessage").value.trim();
+
+  let valid = true;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if(name.length < 2){
+    showError("nameError","Please enter a name with at least 2 characters.");
+    valid = false;
+  }
+
+  if(!emailPattern.test(email)){
+    showError("emailError","Please enter a valid email address.");
+    valid = false;
+  }
+
+  if(!subject){
+    showError("subjectError","Please select a subject.");
+    valid = false;
+  }
+
+  if(message.length < 10){
+    showError("messageError","Please write at least 10 characters.");
+    valid = false;
+  }
+
+  if(!valid)return;
+
+  const items = getMessages();
+  items.push({
+    id:Date.now().toString()+Math.random().toString(16).slice(2),
+    name,email,subject,message,
+    date:Date.now()
+  });
+
+  saveMessages(items);
+  document.getElementById("contactForm").reset();
+  document.getElementById("successMessage").style.display="block";
+  renderMessages();
+});
+
+function deleteMessage(id){
+  if(!confirm("Delete this saved message?"))return;
+  saveMessages(getMessages().filter(item=>item.id!==id));
+  renderMessages();
+}
+
+function renderMessages(){
+  const items = getMessages().sort((a,b)=>b.date-a.date);
+  const list = document.getElementById("messageList");
+
+  if(!items.length){
+    list.innerHTML="<p>No saved messages yet.</p>";
+    return;
+  }
+
+  list.innerHTML = items.map(item=>`
+    <article class="message">
+      <h3>${escapeHTML(item.subject)}</h3>
+      <p>${escapeHTML(item.message).replace(/\n/g,"<br>")}</p>
+      <p class="small">From: ${escapeHTML(item.name)} (${escapeHTML(item.email)})</p>
+      <p class="small">${new Date(item.date).toLocaleString()}</p>
+      <button type="button" class="danger" onclick="deleteMessage('${item.id}')">Delete</button>
+    </article>
+  `).join("");
+}
+
+document.getElementById("contactForm").addEventListener("reset",()=>{
+  setTimeout(clearErrors,0);
+});
+
+renderMessages();
+</script>
+</body>
+</html>

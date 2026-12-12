@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | HER-DAILY</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            background: #fff5f8;
+        }
+
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 245px;
+            background: #492d3c;
+            color: white;
+            padding: 25px 15px;
+            flex-shrink: 0;
+        }
+
+        .sidebar h2 {
+            color: #ffd6e5;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .sidebar p {
+            color: #e9c5d4;
+            font-size: 12px;
+            margin: 20px 10px 8px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #bd5c85;
+        }
+
+        .sidebar .logout-link {
+            background: #9f3d62;
+            margin-top: 25px;
+            cursor: pointer;
+        }
+
+        /* MAIN AREA */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+            padding: 25px;
+        }
+
+        .topbar {
+            background: white;
+            padding: 18px 22px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 3px 15px #edd5df;
+        }
+
+        .topbar h2 {
+            color: #a53d69;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .top-actions a {
+            background: #fff0f5;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        /* WELCOME */
+
+        .welcome-box {
+            margin: 25px 0;
+            padding: 30px;
+            border-radius: 20px;
+            background: linear-gradient(120deg, #c44f80, #e990b0);
+            color: white;
+        }
+
+        .welcome-box h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        /* STATISTICS */
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 17px;
+            box-shadow: 0 4px 15px #ead4de;
+        }
+
+        .stat-card span {
+            font-size: 28px;
+        }
+
+        .stat-card h2 {
+            color: #b94e78;
+            font-size: 27px;
+            margin-top: 8px;
+        }
+
+        .stat-card p {
+            color: #806c77;
+            font-size: 13px;
+        }
+
+        /* CONTENT GRID */
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .dash-card {
+            background: white;
+            border-radius: 17px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px #ead4de;
+        }
+
+        .dash-card h3 {
+            color: #a53d69;
+            margin-bottom: 15px;
+        }
+
+        /* QUICK ACTIONS */
+
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .quick-link {
+            background: #fff0f5;
+            padding: 18px 8px;
+            text-align: center;
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+
+        .quick-link:hover {
+            background: #f8dce8;
+            transform: translateY(-4px);
+        }
+
+        .quick-link span {
+            font-size: 27px;
+            display: block;
+        }
+
+        .quick-link p {
+            font-size: 12px;
+            margin-top: 7px;
+            font-weight: bold;
+        }
+
+        /* PROGRESS */
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #f4e1e9;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #c44f80;
+            border-radius: 20px;
+            transition: 0.4s;
+        }
+
+        .dashboard-list {
+            padding: 12px;
+            background: #fff3f7;
+            border-radius: 10px;
+            margin: 9px 0;
+            font-size: 14px;
+        }
+
+        .empty-text {
+            color: #927e89;
+            font-size: 13px;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: #c44f80;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        @media(max-width: 950px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 650px) {
+            .dashboard-layout {
+                display: block;
+            }
+
+            .sidebar {
+                display: none;
+                width: 100%;
+            }
+
+            .sidebar.show {
+                display: block;
+            }
+
+            .menu-toggle {
+                display: inline-block;
+            }
+
+            .main-area {
+                padding: 12px;
+            }
+
+            .topbar {
+                flex-wrap: wrap;
+            }
+
+            .welcome-box h1 {
+                font-size: 22px;
+            }
+
+            .quick-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 380px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <h2>🌸 HER-DAILY</h2>
+
+        <p>MAIN MENU</p>
+
+        <a href="dashboard.html" class="active">🏠 Dashboard</a>
+        <a href="daily-planner.html">📅 Daily Planner</a>
+        <a href="todo-list.html">✅ To-Do List</a>
+        <a href="calendar.html">🗓️ Calendar</a>
+        <a href="reminders.html">🔔 Reminders</a>
+        <a href="goals.html">🎯 My Goals</a>
+
+        <p>WELLNESS</p>
+
+        <a href="self-care.html">💗 Self-Care</a>
+        <a href="period-tracker.html">🌺 Period Tracker</a>
+        <a href="water-tracker.html">💧 Water Tracker</a>
+
+        <p>MY ACCOUNT</p>
+
+        <a href="activity-history.html">📊 Activity History</a>
+        <a href="notifications.html">🔔 Notifications</a>
+        <a href="profile.html">👤 My Profile</a>
+        <a href="settings.html">⚙️ Settings</a>
+
+        <p>INFORMATION</p>
+
+        <a href="reviews.html">⭐ Reviews</a>
+        <a href="contact.html">📩 Contact</a>
+        <a href="about.html">🌷 About Us</a>
+
+        <a href="#" class="logout-link" onclick="logout(); return false;">
+            🚪 Logout
+        </a>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-area">
+
+        <!-- TOPBAR -->
+
+        <div class="topbar">
+
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    ☰
+                </button>
+
+                <div>
+                    <h2>My Dashboard</h2>
+                    <small>HER-DAILY Personal Organizer</small>
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <a href="notifications.html" title="Notifications">🔔</a>
+                <a href="profile.html" title="Profile">👤</a>
+                <a href="settings.html" title="Settings">⚙️</a>
+            </div>
+
+        </div>
+
+        <!-- WELCOME -->
+
+        <section class="welcome-box">
+
+            <h1 id="welcomeName">Welcome Back! 🌸</h1>
+
+            <p>
+                Make today beautiful. Organize your tasks,
+                achieve your goals and take care of yourself.
+            </p>
+
+            <br>
+
+            <h3 id="todayDate">Loading date...</h3>
+
+        </section>
+
+        <!-- STATISTICS -->
+
+        <h2 class="page-title">Your Daily Overview</h2>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <span>📝</span>
+                <h2 id="totalTasks">0</h2>
+                <p>Total Tasks</p>
+            </div>
+
+            <div class="stat-card">
+                <span>✅</span>
+                <h2 id="completedTasks">0</h2>
+                <p>Completed Tasks</p>
+            </div>
+
+            <div class="stat-card">
+                <span>⏳</span>
+                <h2 id="pendingTasks">0</h2>
+                <p>Pending Tasks</p>
+            </div>
+
+            <div class="stat-card">
+                <span>🎯</span>
+                <h2 id="totalGoals">0</h2>
+                <p>My Goals</p>
+            </div>
+
+        </div>
+
+        <!-- MAIN DASHBOARD GRID -->
+
+        <div class="dashboard-grid">
+
+            <div>
+
+                <!-- QUICK ACTIONS -->
+
+                <section class="dash-card">
+
+                    <h3>✨ Quick Actions</h3>
+
+                    <div class="quick-grid">
+
+                        <a href="daily-planner.html" class="quick-link">
+                            <span>📅</span>
+                            <p>Daily Planner</p>
+                        </a>
+
+                        <a href="todo-list.html" class="quick-link">
+                            <span>✅</span>
+                            <p>To-Do List</p>
+                        </a>
+
+                        <a href="calendar.html" class="quick-link">
+                            <span>🗓️</span>
+                            <p>Calendar</p>
+                        </a>
+
+                        <a href="reminders.html" class="quick-link">
+                            <span>🔔</span>
+                            <p>Reminders</p>
+                        </a>
+
+                        <a href="goals.html" class="quick-link">
+                            <span>🎯</span>
+                            <p>My Goals</p>
+                        </a>
+
+                        <a href="self-care.html" class="quick-link">
+                            <span>💗</span>
+                            <p>Self-Care</p>
+                        </a>
+
+                        <a href="period-tracker.html" class="quick-link">
+                            <span>🌺</span>
+                            <p>Period Tracker</p>
+                        </a>
+
+                        <a href="water-tracker.html" class="quick-link">
+                            <span>💧</span>
+                            <p>Water Tracker</p>
+                        </a>
+
+                        <a href="activity-history.html" class="quick-link">
+                            <span>📊</span>
+                            <p>Activity History</p>
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <!-- TASK SUMMARY -->
+
+                <section class="dash-card">
+
+                    <h3>📋 Recent Tasks</h3>
+
+                    <div id="recentTasks">
+                        <p class="empty-text">No tasks available yet.</p>
+                    </div>
+
+                    <a href="todo-list.html" class="action-btn">
+                        Manage Tasks →
+                    </a>
+
+                </section>
+
+                <!-- GOAL PROGRESS -->
+
+                <section class="dash-card">
+
+                    <h3>🎯 Goal Progress</h3>
+
+                    <div id="goalProgress">
+                        <p class="empty-text">
+                            Your saved goals will appear here.
+                        </p>
+                    </div>
+
+                    <a href="goals.html" class="action-btn">
+                        View My Goals →
+                    </a>
+
+                </section>
+
+            </div>
+
+            <!-- RIGHT COLUMN -->
+
+            <div>
+
+                <!-- REMINDERS -->
+
+                <section class="dash-card">
+
+                    <h3>🔔 Upcoming Reminders</h3>
+
+                    <div id="dashboardReminders">
+                        <p class="empty-text">
+                            No reminders available.
+                        </p>
+                    </div>
+
+                    <a href="reminders.html" class="action-btn">
+                        Manage Reminders
+                    </a>
+
+                </section>
+
+                <!-- WATER -->
+
+                <section class="dash-card">
+
+                    <h3>💧 Water Intake</h3>
+
+                    <h2 id="waterCount" style="color:#c44f80;">
+                        0 / 8 Glasses
+                    </h2>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="waterProgress"></div>
+                    </div>
+
+                    <p class="empty-text" id="waterText">
+                        Start tracking your water intake.
+                    </p>
+
+                    <a href="water-tracker.html" class="action-btn">
+                        Track Water →
+                    </a>
+
+                </section>
+
+                <!-- SELF CARE -->
+
+                <section class="dash-card">
+
+                    <h3>💗 Self-Care Reminder</h3>
+
+                    <p>Take a little break today.</p>
+
+                    <div class="dashboard-list">🌸 Drink enough water</div>
+                    <div class="dashboard-list">🧘 Relax your mind</div>
+                    <div class="dashboard-list">😴 Get enough rest</div>
+                    <div class="dashboard-list">💖 Be kind to yourself</div>
+
+                    <a href="self-care.html" class="action-btn">
+                        Self-Care Activities
+                    </a>
+
+                </section>
+
+            </div>
+
+        </div>
+
+        <footer style="border-radius:15px;margin-top:20px;">
+            <p>© 2026 HER-DAILY. All Rights Reserved.</p>
+            <p>Your Life. Your Goals. Your Happiness. 🌸</p>
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>

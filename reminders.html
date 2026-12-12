@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reminders | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.reminder-layout{max-width:900px;margin:30px auto;padding:20px}
+.reminder-item{background:#fff0f5;padding:18px;border-radius:13px;margin:12px 0}
+.reminder-item.done{opacity:.6}
+.reminder-item.done h3{text-decoration:line-through}
+.reminder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.reminder-label{display:inline-block;background:#f7d6e4;color:#994568;padding:5px 10px;border-radius:15px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="calendar.html">Calendar</a>
+<a href="todo-list.html">To-Do List</a>
+<a href="#" onclick="logout();return false;">Logout</a>
+</nav>
+</header>
+
+<main class="reminder-layout">
+<h1 class="page-title">🔔 My Reminders</h1>
+<p>Never forget your important activities and responsibilities.</p>
+
+<section class="content-card">
+<h2>➕ Create New Reminder</h2>
+
+<form id="reminderForm">
+<input type="hidden" id="reminderId">
+
+<div class="form-group">
+<label>Reminder Title</label>
+<input type="text" id="reminderTitle" placeholder="Example: Submit assignment" required>
+</div>
+
+<div class="form-group">
+<label>Date</label>
+<input type="date" id="reminderDate" required>
+</div>
+
+<div class="form-group">
+<label>Time</label>
+<input type="time" id="reminderTime" required>
+</div>
+
+<div class="form-group">
+<label>Category</label>
+<select id="reminderCategory">
+<option>Personal</option>
+<option>Study</option>
+<option>Work</option>
+<option>Health</option>
+<option>Family</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Notes</label>
+<textarea id="reminderNotes" placeholder="Additional details..."></textarea>
+</div>
+
+<button type="submit" class="action-btn" id="reminderSubmit">➕ Save Reminder</button>
+<button type="button" class="action-btn delete-btn" onclick="resetReminder()">Clear</button>
+
+<p id="reminderMessage" class="success-message"></p>
+</form>
+</section>
+
+<section class="content-card">
+<h2>🔍 Search Reminders</h2>
+<input type="search" id="reminderSearch" placeholder="Search reminder title...">
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+<button class="action-btn" onclick="filterReminders('all')">All</button>
+<button class="action-btn" onclick="filterReminders('pending')">Pending</button>
+<button class="action-btn" onclick="filterReminders('completed')">Completed</button>
+</div>
+</section>
+
+<section class="content-card">
+<h2>My Saved Reminders</h2>
+<div id="reminderList"></div>
+</section>
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+<script>
+const REMINDER_KEY="herDailyReminders";
+let reminderFilter="all";
+
+function getReminders(){
+    return JSON.parse(localStorage.getItem(REMINDER_KEY)||"[]");
+}
+
+function saveReminders(data){
+    localStorage.setItem(REMINDER_KEY,JSON.stringify(data));
+}
+
+function resetReminder(){
+    document.getElementById("reminderForm").reset();
+    document.getElementById("reminderId").value="";
+    document.getElementById("reminderSubmit").textContent="➕ Save Reminder";
+}
+
+document.getElementById("reminderForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    let reminders=getReminders();
+    const id=document.getElementById("reminderId").value;
+
+    const reminder={
+        id:id?Number(id):Date.now(),
+        title:document.getElementById("reminderTitle").value.trim(),
+        date:document.getElementById("reminderDate").value,
+        time:document.getElementById("reminderTime").value,
+        category:document.getElementById("reminderCategory").value,
+        notes:document.getElementById("reminderNotes").value.trim(),
+        completed:id?(reminders.find(r=>r.id===Number(id))?.completed||false):false
+    };
+
+    if(id){
+        reminders=reminders.map(r=>r.id===Number(id)?reminder:r);
+    }else{
+        reminders.push(reminder);
+    }
+
+    saveReminders(reminders);
+    resetReminder();
+
+    document.getElementById("reminderMessage").textContent=
+        "Reminder saved successfully! 🔔";
+
+    renderReminders();
+});
+
+function editReminder(id){
+    const r=getReminders().find(x=>x.id===id);
+    if(!r)return;
+
+    document.getElementById("reminderId").value=r.id;
+    document.getElementById("reminderTitle").value=r.title;
+    document.getElementById("reminderDate").value=r.date;
+    document.getElementById("reminderTime").value=r.time;
+    document.getElementById("reminderCategory").value=r.category;
+    document.getElementById("reminderNotes").value=r.notes||"";
+    document.getElementById("reminderSubmit").textContent="💾 Update Reminder";
+
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function completeReminder(id){
+    const reminders=getReminders().map(r=>{
+        if(r.id===id)r.completed=!r.completed;
+        return r;
+    });
+
+    saveReminders(reminders);
+    renderReminders();
+}
+
+function deleteReminder(id){
+    if(!confirm("Delete this reminder?"))return;
+
+    saveReminders(getReminders().filter(r=>r.id!==id));
+    renderReminders();
+}
+
+function filterReminders(filter){
+    reminderFilter=filter;
+    renderReminders();
+}
+
+document.getElementById("reminderSearch").addEventListener("input",renderReminders);
+
+function renderReminders(){
+    const list=document.getElementById("reminderList");
+    const search=document.getElementById("reminderSearch").value.toLowerCase();
+
+    let reminders=getReminders().filter(r=>
+        r.title.toLowerCase().includes(search)
+    );
+
+    if(reminderFilter==="pending"){
+        reminders=reminders.filter(r=>!r.completed);
+    }
+
+    if(reminderFilter==="completed"){
+        reminders=reminders.filter(r=>r.completed);
+    }
+
+    reminders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+
+    list.innerHTML="";
+
+    if(!reminders.length){
+        list.textContent="No reminders found. Add a reminder! 🌸";
+        return;
+    }
+
+    reminders.forEach(r=>{
+        const card=document.createElement("div");
+        card.className="reminder-item"+(r.completed?" done":"");
+
+        const heading=document.createElement("h3");
+        heading.textContent="🔔 "+r.title;
+
+        const category=document.createElement("span");
+        category.className="reminder-label";
+        category.textContent=r.category;
+
+        const date=document.createElement("p");
+        date.textContent="📅 "+r.date+" | ⏰ "+r.time;
+
+        const notes=document.createElement("p");
+        notes.textContent=r.notes||"No additional notes.";
+
+        const actions=document.createElement("div");
+        actions.className="reminder-actions";
+        actions.innerHTML=`
+        <button class="action-btn" onclick="completeReminder(${r.id})">${r.completed?"↩️ Undo":"✓ Complete"}</button>
+        <button class="action-btn" onclick="editReminder(${r.id})">✏️ Edit</button>
+        <button class="action-btn delete-btn" onclick="deleteReminder(${r.id})">🗑️ Delete</button>`;
+
+        card.append(heading,category,date,notes,actions);
+        list.appendChild(card);
+    });
+}
+
+renderReminders();
+</script>
+</body>
+</html>

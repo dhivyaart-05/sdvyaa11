@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f8;color:#49343e;font-family:Arial,sans-serif}
+header{background:#b94f79;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header a{color:white;text-decoration:none;margin:5px;font-weight:bold}
+main{max-width:1100px;margin:30px auto;padding:0 16px}
+h1,h2{color:#a9436a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.card,.panel{background:white;padding:20px;border-radius:15px;box-shadow:0 4px 15px #0000000d}
+.card p{color:#806b76;margin:5px 0}
+.number{font-size:30px;font-weight:bold;color:#d45f8b}
+.panel{margin-top:22px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+button,.linkButton{border:0;border-radius:8px;padding:12px 16px;background:#d96b91;color:white;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.linkButton:hover{opacity:.85}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #f0d6e0}
+.small{font-size:13px;color:#806b76}
+@media(max-width:600px){header{display:block}.tableWrap{overflow-x:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <h2 style="color:white;margin:0">🌷 HER-DAILY ADMIN</h2>
+  <nav>
+    <a href="dashboard.html">User Website</a>
+    <a href="manage-users.html">Manage Users</a>
+    <a href="reports.html">Reports</a>
+  </nav>
+</header>
+
+<main>
+  <h1>👩‍💻 Admin Dashboard</h1>
+  <p>Welcome to the HER-DAILY administration panel.</p>
+
+  <section class="grid">
+    <div class="card">
+      <p>👥 Total Users</p>
+      <div class="number" id="totalUsers">0</div>
+    </div>
+    <div class="card">
+      <p>🟢 Active Users</p>
+      <div class="number" id="activeUsers">0</div>
+    </div>
+    <div class="card">
+      <p>⚪ Inactive Users</p>
+      <div class="number" id="inactiveUsers">0</div>
+    </div>
+    <div class="card">
+      <p>📝 To-do Tasks</p>
+      <div class="number" id="totalTasks">0</div>
+    </div>
+    <div class="card">
+      <p>🎯 Goals</p>
+      <div class="number" id="totalGoals">0</div>
+    </div>
+    <div class="card">
+      <p>⭐ Reviews</p>
+      <div class="number" id="totalReviews">0</div>
+    </div>
+    <div class="card">
+      <p>🔔 Notifications</p>
+      <div class="number" id="totalNotifications">0</div>
+    </div>
+    <div class="card">
+      <p>💌 Contact Messages</p>
+      <div class="number" id="totalMessages">0</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>⚡ Admin Quick Actions</h2>
+    <div class="actions">
+      <a class="linkButton" href="manage-users.html">👥 Manage Users</a>
+      <a class="linkButton" href="reports.html">📊 View Reports</a>
+      <a class="linkButton" href="dashboard.html">🏠 Open Website</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>🆕 Recent Registered Users</h2>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Status</th><th>Registration</th></tr>
+        </thead>
+        <tbody id="recentUsers"></tbody>
+      </table>
+    </div>
+    <p id="emptyUsers" class="small"></p>
+  </section>
+
+  <section class="panel">
+    <h2>ℹ️ Admin Information</h2>
+    <p class="small">This page displays records saved in this browser's HER-DAILY LocalStorage. It is a demonstration dashboard, not a secure live administration system.</p>
+    <button type="button" onclick="refreshDashboard()">Refresh Statistics</button>
+  </section>
+</main>
+
+<script>
+function readData(key){
+  try{
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  }catch{
+    return [];
+  }
+}
+
+function getUsers(){
+  return readData("herDailyUsers");
+}
+
+function getUserName(user){
+  return user.name || user.fullName || user.username || "Unnamed User";
+}
+
+function getUserEmail(user){
+  return user.email || user.userEmail || "No email";
+}
+
+function isUserActive(user){
+  return user.status ? user.status === "Active" : user.active !== false;
+}
+
+function refreshDashboard(){
+  const users = getUsers();
+  const active = users.filter(isUserActive).length;
+
+  document.getElementById("totalUsers").textContent = users.length;
+  document.getElementById("activeUsers").textContent = active;
+  document.getElementById("inactiveUsers").textContent = users.length-active;
+  document.getElementById("totalTasks").textContent = readData("herDailyTasks").length;
+  document.getElementById("totalGoals").textContent = readData("herDailyGoals").length;
+  document.getElementById("totalReviews").textContent = readData("herDailyReviews").length;
+  document.getElementById("totalNotifications").textContent = readData("herDailyNotifications").length;
+  document.getElementById("totalMessages").textContent = readData("herDailyContactMessages").length;
+
+  const recent = users.slice().sort((a,b)=>
+    Number(b.createdAt || b.date || 0)-Number(a.createdAt || a.date || 0)
+  ).slice(0,5);
+
+  const tbody = document.getElementById("recentUsers");
+  const empty = document.getElementById("emptyUsers");
+
+  if(!recent.length){
+    tbody.innerHTML = "";
+    empty.textContent = "No registered users found. Add a user from Manage Users to test this page.";
+    return;
+  }
+
+  empty.textContent = "";
+  tbody.innerHTML = recent.map(user=>`
+    <tr>
+      <td>${escapeHTML(getUserName(user))}</td>
+      <td>${escapeHTML(getUserEmail(user))}</td>
+      <td>${isUserActive(user) ? "Active" : "Inactive"}</td>
+      <td>${user.createdAt || user.date ? new Date(Number(user.createdAt || user.date)).toLocaleDateString() : "Not available"}</td>
+    </tr>
+  `).join("");
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+refreshDashboard();
+</script>
+</body>
+</html>

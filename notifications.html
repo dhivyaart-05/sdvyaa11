@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notifications | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f8;color:#49343e;font-family:Arial,sans-serif}
+header{background:#d96b91;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header a{color:white;text-decoration:none;margin:5px;font-weight:bold}
+main{max-width:950px;margin:30px auto;padding:0 16px}
+.panel{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 15px #0000000d}
+h1,h2{color:#a9436a}
+input,textarea,select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #e5bdcc;border-radius:9px;font-size:15px}
+button{border:0;border-radius:8px;padding:10px 15px;margin:4px;background:#d96b91;color:white;cursor:pointer}
+button:hover{opacity:.85}
+.secondary{background:#806b76}
+.danger{background:#c7465c}
+.notification{border:1px solid #f0d6e0;padding:15px;border-radius:12px;margin:12px 0}
+.unread{background:#fff0f5;border-left:5px solid #d96b91}
+.notification h3{margin:0 0 8px}
+.small{font-size:13px;color:#806b76}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+.empty{text-align:center;color:#806b76;padding:25px}
+@media(max-width:600px){header{display:block}header nav{margin-top:10px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h2 style="color:white;margin:0">🌷 HER-DAILY</h2>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="daily-planner.html">Planner</a>
+    <a href="settings.html">Settings</a>
+  </nav>
+</header>
+
+<main>
+  <h1>🔔 Notifications</h1>
+  <p>Manage your daily reminders and personal notifications.</p>
+
+  <section class="panel">
+    <h2 id="formHeading">Create Notification</h2>
+    <form id="notificationForm">
+      <label for="notificationTitle">Notification title</label>
+      <input id="notificationTitle" maxlength="80" required placeholder="Example: Drink water">
+
+      <label for="notificationMessage">Message</label>
+      <textarea id="notificationMessage" maxlength="300" required placeholder="Write your notification..."></textarea>
+
+      <label for="notificationType">Category</label>
+      <select id="notificationType">
+        <option value="Reminder">Reminder</option>
+        <option value="Health">Health</option>
+        <option value="Personal">Personal</option>
+        <option value="Goal">Goal</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <button type="submit" id="saveButton">Add Notification</button>
+      <button type="button" class="secondary" id="cancelButton" hidden>Cancel Edit</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Your Notifications</h2>
+    <p id="notificationCount" class="small"></p>
+    <button type="button" onclick="markAllRead()">Mark All as Read</button>
+    <button type="button" class="danger" onclick="clearAll()">Clear All</button>
+    <div id="notificationList"></div>
+  </section>
+</main>
+
+<script>
+const STORAGE_KEY = "herDailyNotifications";
+let editingId = null;
+
+function getNotifications(){
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveNotifications(items){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function makeId(){
+  return Date.now().toString() + Math.random().toString(16).slice(2);
+}
+
+function renderNotifications(){
+  const items = getNotifications().sort((a,b)=>b.createdAt-a.createdAt);
+  const list = document.getElementById("notificationList");
+  const unread = items.filter(item=>!item.read).length;
+
+  document.getElementById("notificationCount").textContent =
+    items.length + " notification(s) • " + unread + " unread";
+
+  if(items.length === 0){
+    list.innerHTML = '<div class="empty">🌸 No notifications yet. Create your first notification above.</div>';
+    return;
+  }
+
+  list.innerHTML = items.map(item => `
+    <article class="notification ${item.read ? "" : "unread"}">
+      <h3>${escapeHTML(item.title)}</h3>
+      <p>${escapeHTML(item.message).replace(/\n/g,"<br>")}</p>
+      <p class="small">${escapeHTML(item.type)} • ${new Date(item.createdAt).toLocaleString()}</p>
+      <p class="small">${item.read ? "✓ Read" : "● Unread"}</p>
+      <div class="actions">
+        <button type="button" onclick="toggleRead('${item.id}')">${item.read ? "Mark Unread" : "Mark Read"}</button>
+        <button type="button" class="secondary" onclick="editNotification('${item.id}')">Edit</button>
+        <button type="button" class="danger" onclick="deleteNotification('${item.id}')">Delete</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+document.getElementById("notificationForm").addEventListener("submit",function(event){
+  event.preventDefault();
+
+  const title = document.getElementById("notificationTitle").value.trim();
+  const message = document.getElementById("notificationMessage").value.trim();
+  const type = document.getElementById("notificationType").value;
+
+  if(!title || !message){
+    alert("Please complete all required fields.");
+    return;
+  }
+
+  let items = getNotifications();
+
+  if(editingId){
+    items = items.map(item => item.id === editingId
+      ? {...item,title,message,type}
+      : item);
+  }else{
+    items.push({
+      id:makeId(),title,message,type,
+      read:false,createdAt:Date.now()
+    });
+  }
+
+  saveNotifications(items);
+  resetForm();
+  renderNotifications();
+});
+
+function editNotification(id){
+  const item = getNotifications().find(item=>item.id===id);
+  if(!item) return;
+
+  editingId = id;
+  document.getElementById("notificationTitle").value = item.title;
+  document.getElementById("notificationMessage").value = item.message;
+  document.getElementById("notificationType").value = item.type;
+  document.getElementById("formHeading").textContent = "Edit Notification";
+  document.getElementById("saveButton").textContent = "Save Changes";
+  document.getElementById("cancelButton").hidden = false;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetForm(){
+  editingId = null;
+  document.getElementById("notificationForm").reset();
+  document.getElementById("formHeading").textContent = "Create Notification";
+  document.getElementById("saveButton").textContent = "Add Notification";
+  document.getElementById("cancelButton").hidden = true;
+}
+
+document.getElementById("cancelButton").addEventListener("click",resetForm);
+
+function toggleRead(id){
+  const items = getNotifications().map(item=>
+    item.id===id ? {...item,read:!item.read} : item
+  );
+  saveNotifications(items);
+  renderNotifications();
+}
+
+function markAllRead(){
+  saveNotifications(getNotifications().map(item=>({...item,read:true})));
+  renderNotifications();
+}
+
+function deleteNotification(id){
+  if(!confirm("Delete this notification?")) return;
+  saveNotifications(getNotifications().filter(item=>item.id!==id));
+  if(editingId===id) resetForm();
+  renderNotifications();
+}
+
+function clearAll(){
+  if(!confirm("Delete all notifications?")) return;
+  saveNotifications([]);
+  resetForm();
+  renderNotifications();
+}
+
+renderNotifications();
+</script>
+</body>
+</html>

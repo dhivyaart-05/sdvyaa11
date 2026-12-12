@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reviews | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f8;color:#49343e;font-family:Arial,sans-serif}
+header{background:#d96b91;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header a{color:white;text-decoration:none;margin:5px;font-weight:bold}
+main{max-width:900px;margin:30px auto;padding:0 16px}
+.panel{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 15px #0000000d}
+h1,h2{color:#a9436a}
+input,textarea{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #e5bdcc;border-radius:9px;font-size:15px}
+button{border:0;border-radius:8px;padding:10px 15px;margin:4px;background:#d96b91;color:white;cursor:pointer}
+.secondary{background:#806b76}
+.danger{background:#c7465c}
+.review{border:1px solid #f0d6e0;padding:16px;border-radius:12px;margin:12px 0}
+.stars{color:#e5a52e;font-size:25px;letter-spacing:3px}
+.starPicker button{background:transparent;color:#b9a5ad;font-size:30px;padding:2px}
+.starPicker button.selected{color:#e5a52e}
+.small{font-size:13px;color:#806b76}
+</style>
+</head>
+<body>
+
+<header>
+  <h2 style="color:white;margin:0">🌷 HER-DAILY</h2>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="contact.html">Contact</a>
+    <a href="settings.html">Settings</a>
+  </nav>
+</header>
+
+<main>
+  <h1>⭐ Reviews & Feedback</h1>
+  <p>Share your experience and help us improve HER-DAILY.</p>
+
+  <section class="panel">
+    <h2 id="formHeading">Write Your Review</h2>
+    <form id="reviewForm">
+      <label for="reviewName">Your name</label>
+      <input id="reviewName" maxlength="50" required placeholder="Enter your name">
+
+      <label>Your rating</label>
+      <div class="starPicker" id="starPicker" aria-label="Choose a rating">
+        <button type="button" data-rating="1" aria-label="1 star">★</button>
+        <button type="button" data-rating="2" aria-label="2 stars">★</button>
+        <button type="button" data-rating="3" aria-label="3 stars">★</button>
+        <button type="button" data-rating="4" aria-label="4 stars">★</button>
+        <button type="button" data-rating="5" aria-label="5 stars">★</button>
+      </div>
+      <p id="ratingText" class="small">Please select a rating.</p>
+
+      <label for="reviewMessage">Your review</label>
+      <textarea id="reviewMessage" rows="5" maxlength="500" required placeholder="Write your feedback..."></textarea>
+
+      <button type="submit" id="saveButton">Submit Review</button>
+      <button type="button" class="secondary" id="cancelButton" hidden>Cancel Edit</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Customer Feedback</h2>
+    <h3 id="averageRating">No ratings yet</h3>
+    <p id="reviewCount" class="small"></p>
+    <div id="reviewList"></div>
+  </section>
+</main>
+
+<script>
+const REVIEW_KEY = "herDailyReviews";
+let selectedRating = 0;
+let editingId = null;
+
+function getReviews(){
+  try{return JSON.parse(localStorage.getItem(REVIEW_KEY)) || [];}
+  catch{return [];}
+}
+
+function saveReviews(items){
+  localStorage.setItem(REVIEW_KEY,JSON.stringify(items));
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function updateStars(){
+  document.querySelectorAll("#starPicker button").forEach(button=>{
+    const rating = Number(button.dataset.rating);
+    button.classList.toggle("selected",rating<=selectedRating);
+  });
+  document.getElementById("ratingText").textContent =
+    selectedRating ? selectedRating + " out of 5 stars selected" : "Please select a rating.";
+}
+
+document.querySelectorAll("#starPicker button").forEach(button=>{
+  button.addEventListener("click",()=>{
+    selectedRating = Number(button.dataset.rating);
+    updateStars();
+  });
+});
+
+document.getElementById("reviewForm").addEventListener("submit",event=>{
+  event.preventDefault();
+
+  const name = document.getElementById("reviewName").value.trim();
+  const message = document.getElementById("reviewMessage").value.trim();
+
+  if(!name || !message){
+    alert("Please complete all fields.");
+    return;
+  }
+  if(selectedRating<1 || selectedRating>5){
+    alert("Please choose a star rating.");
+    return;
+  }
+
+  let items = getReviews();
+
+  if(editingId){
+    items = items.map(item=>item.id===editingId
+      ? {...item,name,message,rating:selectedRating}
+      : item);
+  }else{
+    items.push({
+      id:Date.now().toString()+Math.random().toString(16).slice(2),
+      name,message,rating:selectedRating,date:Date.now()
+    });
+  }
+
+  saveReviews(items);
+  resetForm();
+  renderReviews();
+});
+
+function resetForm(){
+  editingId = null;
+  selectedRating = 0;
+  document.getElementById("reviewForm").reset();
+  document.getElementById("formHeading").textContent = "Write Your Review";
+  document.getElementById("saveButton").textContent = "Submit Review";
+  document.getElementById("cancelButton").hidden = true;
+  updateStars();
+}
+
+document.getElementById("cancelButton").addEventListener("click",resetForm);
+
+function editReview(id){
+  const item = getReviews().find(review=>review.id===id);
+  if(!item)return;
+
+  editingId = id;
+  document.getElementById("reviewName").value = item.name;
+  document.getElementById("reviewMessage").value = item.message;
+  selectedRating = item.rating;
+  document.getElementById("formHeading").textContent = "Edit Your Review";
+  document.getElementById("saveButton").textContent = "Save Changes";
+  document.getElementById("cancelButton").hidden = false;
+  updateStars();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteReview(id){
+  if(!confirm("Delete this review?"))return;
+  saveReviews(getReviews().filter(review=>review.id!==id));
+  if(editingId===id)resetForm();
+  renderReviews();
+}
+
+function renderReviews(){
+  const items = getReviews().sort((a,b)=>b.date-a.date);
+  const list = document.getElementById("reviewList");
+
+  document.getElementById("reviewCount").textContent =
+    items.length + " review(s)";
+
+  if(items.length){
+    const average = items.reduce((sum,item)=>sum+item.rating,0)/items.length;
+    document.getElementById("averageRating").textContent =
+      "⭐ " + average.toFixed(1) + " / 5 average rating";
+  }else{
+    document.getElementById("averageRating").textContent = "No ratings yet";
+  }
+
+  if(!items.length){
+    list.innerHTML = "<p>No reviews yet. Be the first to share your feedback!</p>";
+    return;
+  }
+
+  list.innerHTML = items.map(item=>`
+    <article class="review">
+      <h3>${escapeHTML(item.name)}</h3>
+      <div class="stars" aria-label="${item.rating} out of 5 stars">${"★".repeat(item.rating)}${"☆".repeat(5-item.rating)}</div>
+      <p>${escapeHTML(item.message).replace(/\n/g,"<br>")}</p>
+      <p class="small">${new Date(item.date).toLocaleString()}</p>
+      <button type="button" class="secondary" onclick="editReview('${item.id}')">Edit</button>
+      <button type="button" class="danger" onclick="deleteReview('${item.id}')">Delete</button>
+    </article>
+  `).join("");
+}
+
+updateStars();
+renderReviews();
+</script>
+</body>
+</html>

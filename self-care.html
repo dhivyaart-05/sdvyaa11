@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self-Care | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.care-layout{max-width:950px;margin:30px auto;padding:20px}
+.care-card{background:#fff0f5;padding:20px;border-radius:15px;margin:15px 0}
+.care-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.care-stat{background:#fce0eb;padding:18px;text-align:center;border-radius:12px}
+.care-stat h2{color:#ad4772}
+.care-item{background:#fff;padding:15px;border-radius:12px;margin:12px 0}
+.care-item.done{opacity:.65}
+.care-item.done h3{text-decoration:line-through}
+.care-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.care-progress{height:14px;background:#efd6e1;border-radius:20px;overflow:hidden}
+.care-fill{height:100%;background:#c65382;width:0%;transition:.3s}
+.mood-options{display:flex;gap:10px;flex-wrap:wrap}
+.mood-btn{background:#fce0eb;border:2px solid transparent;border-radius:12px;padding:12px;cursor:pointer}
+.mood-btn.selected{border-color:#b94e78;background:#f6c5d9}
+@media(max-width:550px){.care-stats{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="daily-planner.html">Planner</a>
+<a href="goals.html">Goals</a>
+<a href="water-tracker.html">Water</a>
+</nav>
+</header>
+
+<main class="care-layout">
+
+<h1 class="page-title">🌷 My Self-Care Space</h1>
+<p>Take a little time for yourself. You deserve care too!</p>
+
+<section class="care-card">
+<h2>Today's Self-Care Progress</h2>
+
+<div class="care-stats">
+<div class="care-stat">
+<h2 id="careTotal">0</h2>
+<p>Total Activities</p>
+</div>
+
+<div class="care-stat">
+<h2 id="careCompleted">0</h2>
+<p>Completed</p>
+</div>
+
+<div class="care-stat">
+<h2 id="carePercentage">0%</h2>
+<p>Daily Progress</p>
+</div>
+</div>
+
+<div class="care-progress" style="margin-top:18px">
+<div class="care-fill" id="careProgressBar"></div>
+</div>
+<p id="careProgressText">Start your self-care journey today! 💗</p>
+</section>
+
+<section class="care-card">
+<h2>💗 How Are You Feeling Today?</h2>
+<div class="mood-options">
+<button type="button" class="mood-btn" onclick="chooseMood('😊 Happy')">😊 Happy</button>
+<button type="button" class="mood-btn" onclick="chooseMood('😌 Calm')">😌 Calm</button>
+<button type="button" class="mood-btn" onclick="chooseMood('😔 Sad')">😔 Sad</button>
+<button type="button" class="mood-btn" onclick="chooseMood('😰 Stressed')">😰 Stressed</button>
+<button type="button" class="mood-btn" onclick="chooseMood('🥰 Grateful')">🥰 Grateful</button>
+</div>
+<p id="selectedMood">Choose your mood.</p>
+</section>
+
+<section class="care-card">
+<h2>➕ Add Self-Care Activity</h2>
+
+<form id="careForm">
+<input type="hidden" id="careId">
+
+<div class="form-group">
+<label>Activity Name</label>
+<input type="text" id="careName" placeholder="Example: Read a book" required>
+</div>
+
+<div class="form-group">
+<label>Category</label>
+<select id="careCategory">
+<option>Physical Health</option>
+<option>Mental Wellness</option>
+<option>Beauty Care</option>
+<option>Relaxation</option>
+<option>Personal Growth</option>
+<option>Other</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Date</label>
+<input type="date" id="careDate" required>
+</div>
+
+<div class="form-group">
+<label>Description</label>
+<textarea id="careDescription" placeholder="Write your activity details..."></textarea>
+</div>
+
+<button type="submit" class="action-btn" id="careSubmit">➕ Add Activity</button>
+<button type="button" class="action-btn delete-btn" onclick="resetCareForm()">Clear</button>
+<p id="careMessage" class="success-message"></p>
+</form>
+</section>
+
+<section class="care-card">
+<h2>My Self-Care Activities</h2>
+
+<div class="form-group">
+<label>View activities by date</label>
+<input type="date" id="careFilter">
+</div>
+
+<button class="action-btn" onclick="showAllCare()">Show All</button>
+
+<div id="careList"></div>
+</section>
+
+<section class="care-card">
+<h2>🌸 A Little Reminder</h2>
+<p>Rest is productive. Take breaks, drink water, relax and appreciate yourself.</p>
+</section>
+
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+
+<script>
+const CARE_KEY="herDailySelfCare";
+const MOOD_KEY="herDailySelfCareMood";
+
+function localToday(){
+    const d=new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function getCare(){
+    return JSON.parse(localStorage.getItem(CARE_KEY)||"[]");
+}
+
+function saveCare(data){
+    localStorage.setItem(CARE_KEY,JSON.stringify(data));
+}
+
+function chooseMood(mood){
+    const date=localToday();
+    const moods=JSON.parse(localStorage.getItem(MOOD_KEY)||"{}");
+    moods[date]=mood;
+    localStorage.setItem(MOOD_KEY,JSON.stringify(moods));
+
+    document.getElementById("selectedMood").textContent=
+        "Today's mood: "+mood+" 💗";
+
+    updateMoodButtons();
+}
+
+function updateMoodButtons(){
+    const moods=JSON.parse(localStorage.getItem(MOOD_KEY)||"{}");
+    const selected=moods[localToday()]||"";
+
+    document.querySelectorAll(".mood-btn").forEach(btn=>{
+        btn.classList.toggle("selected",btn.textContent.trim()===selected);
+    });
+
+    document.getElementById("selectedMood").textContent=
+        selected?"Today's mood: "+selected:"Choose your mood.";
+}
+
+function resetCareForm(){
+    document.getElementById("careForm").reset();
+    document.getElementById("careId").value="";
+    document.getElementById("careDate").value=localToday();
+    document.getElementById("careSubmit").textContent="➕ Add Activity";
+}
+
+document.getElementById("careForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    let items=getCare();
+    const id=document.getElementById("careId").value;
+
+    const item={
+        id:id?Number(id):Date.now(),
+        name:document.getElementById("careName").value.trim(),
+        category:document.getElementById("careCategory").value,
+        date:document.getElementById("careDate").value,
+        description:document.getElementById("careDescription").value.trim(),
+        completed:id?(items.find(x=>x.id===Number(id))?.completed||false):false
+    };
+
+    if(!item.name)return;
+
+    if(id){
+        items=items.map(x=>x.id===Number(id)?item:x);
+    }else{
+        items.push(item);
+    }
+
+    saveCare(items);
+    resetCareForm();
+    document.getElementById("careMessage").textContent="Activity saved! 💗";
+    renderCare();
+});
+
+function editCare(id){
+    const item=getCare().find(x=>x.id===id);
+    if(!item)return;
+
+    document.getElementById("careId").value=item.id;
+    document.getElementById("careName").value=item.name;
+    document.getElementById("careCategory").value=item.category;
+    document.getElementById("careDate").value=item.date;
+    document.getElementById("careDescription").value=item.description||"";
+    document.getElementById("careSubmit").textContent="💾 Update Activity";
+
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function toggleCare(id){
+    const items=getCare().map(x=>{
+        if(x.id===id)x.completed=!x.completed;
+        return x;
+    });
+
+    saveCare(items);
+    renderCare();
+}
+
+function deleteCare(id){
+    if(!confirm("Delete this self-care activity?"))return;
+    saveCare(getCare().filter(x=>x.id!==id));
+    renderCare();
+}
+
+function showAllCare(){
+    document.getElementById("careFilter").value="";
+    renderCare();
+}
+
+document.getElementById("careFilter").addEventListener("change",renderCare);
+
+function renderCare(){
+    const today=localToday();
+    const all=getCare();
+
+    const todayItems=all.filter(x=>x.date===today);
+    const completed=todayItems.filter(x=>x.completed).length;
+    const percentage=todayItems.length?
+        Math.round(completed/todayItems.length*100):0;
+
+    document.getElementById("careTotal").textContent=todayItems.length;
+    document.getElementById("careCompleted").textContent=completed;
+    document.getElementById("carePercentage").textContent=percentage+"%";
+    document.getElementById("careProgressBar").style.width=percentage+"%";
+
+    document.getElementById("careProgressText").textContent=
+        todayItems.length?
+        percentage+"% of today's self-care activities completed!":
+        "Add an activity to start your self-care journey! 🌸";
+
+    const filter=document.getElementById("careFilter").value;
+    let items=filter?all.filter(x=>x.date===filter):all;
+
+    items=items.slice().sort((a,b)=>(b.date+b.id)-(a.date+a.id));
+
+    const list=document.getElementById("careList");
+    list.innerHTML="";
+
+    if(!items.length){
+        list.textContent="No activities found. Add your first activity!";
+        return;
+    }
+
+    items.forEach(x=>{
+        const card=document.createElement("div");
+        card.className="care-item"+(x.completed?" done":"");
+
+        const heading=document.createElement("h3");
+        heading.textContent="🌷 "+x.name;
+
+        const details=document.createElement("p");
+        details.textContent=x.category+" | "+x.date;
+
+        const description=document.createElement("p");
+        description.textContent=x.description||"No description";
+
+        const actions=document.createElement("div");
+        actions.className="care-actions";
+        actions.innerHTML=`
+        <button class="action-btn" onclick="toggleCare(${x.id})">${x.completed?"↩️ Undo":"✓ Complete"}</button>
+        <button class="action-btn" onclick="editCare(${x.id})">✏️ Edit</button>
+        <button class="action-btn delete-btn" onclick="deleteCare(${x.id})">🗑️ Delete</button>`;
+
+        card.append(heading,details,description,actions);
+        list.appendChild(card);
+    });
+}
+
+document.getElementById("careDate").value=localToday();
+updateMoodButtons();
+renderCare();
+</script>
+
+</body>
+</html>

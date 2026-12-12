@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f8;color:#49343e;font-family:Arial,sans-serif}
+header{background:#b94f79;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header a{color:white;text-decoration:none;margin:5px;font-weight:bold}
+main{max-width:1000px;margin:30px auto;padding:0 16px}
+h1,h2{color:#a9436a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.card,.panel{background:white;padding:20px;border-radius:15px;box-shadow:0 4px 15px #0000000d}
+.card p{color:#806b76;margin:5px 0}
+.number{font-size:28px;font-weight:bold;color:#d45f8b}
+.panel{margin-top:22px}
+button{border:0;border-radius:8px;padding:12px 16px;margin:4px;background:#d96b91;color:white;cursor:pointer}
+.secondary{background:#806b76}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:12px;border-bottom:1px solid #f0d6e0}
+.tableWrap{overflow-x:auto}
+.small{font-size:13px;color:#806b76}
+@media print{
+  header,.noPrint{display:none!important}
+  body{background:white;color:black}
+  main{max-width:none;margin:0}
+  .card,.panel{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+  h1,h2{color:black}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h2 style="color:white;margin:0">🌷 HER-DAILY ADMIN</h2>
+  <nav>
+    <a href="admin.html">Admin Home</a>
+    <a href="manage-users.html">Manage Users</a>
+    <a href="dashboard.html">Website</a>
+  </nav>
+</header>
+
+<main>
+  <h1>📊 HER-DAILY Reports</h1>
+  <p>Review the activity and information saved in your website prototype.</p>
+
+  <section class="grid">
+    <div class="card">
+      <p>👥 Total Users</p>
+      <div class="number" id="users">0</div>
+    </div>
+    <div class="card">
+      <p>📝 Total Tasks</p>
+      <div class="number" id="tasks">0</div>
+    </div>
+    <div class="card">
+      <p>🎯 Total Goals</p>
+      <div class="number" id="goals">0</div>
+    </div>
+    <div class="card">
+      <p>⭐ Total Reviews</p>
+      <div class="number" id="reviews">0</div>
+    </div>
+    <div class="card">
+      <p>🔔 Notifications</p>
+      <div class="number" id="notifications">0</div>
+    </div>
+    <div class="card">
+      <p>💌 Contact Messages</p>
+      <div class="number" id="messages">0</div>
+    </div>
+    <div class="card">
+      <p>💧 Water Entries</p>
+      <div class="number" id="water">0</div>
+    </div>
+    <div class="card">
+      <p>🌷 Self-Care Activities</p>
+      <div class="number" id="selfcare">0</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>⭐ Review Summary</h2>
+    <p id="averageRating">No reviews available.</p>
+  </section>
+
+  <section class="panel">
+    <h2>📋 Detailed Report</h2>
+    <div class="tableWrap">
+      <table>
+        <thead><tr><th>Category</th><th>Total Records</th></tr></thead>
+        <tbody id="reportTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📅 Report Information</h2>
+    <p id="reportDate"></p>
+    <p class="small">This report uses records stored in this browser. It is a prototype report and does not represent data from all website visitors.</p>
+    <div class="noPrint">
+      <button type="button" onclick="refreshReport()">Refresh Report</button>
+      <button type="button" onclick="window.print()">Print Report</button>
+      <button type="button" class="secondary" onclick="downloadCSV()">Download CSV</button>
+    </div>
+  </section>
+</main>
+
+<script>
+function readData(key){
+  try{
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  }catch{
+    return [];
+  }
+}
+
+let currentReport = [];
+
+function refreshReport(){
+  const data = [
+    {name:"Registered Users",key:"herDailyUsers"},
+    {name:"To-do Tasks",key:"herDailyTasks"},
+    {name:"Goals",key:"herDailyGoals"},
+    {name:"Reviews",key:"herDailyReviews"},
+    {name:"Notifications",key:"herDailyNotifications"},
+    {name:"Contact Messages",key:"herDailyContactMessages"},
+    {name:"Water Tracking Entries",key:"herDailyWaterHistory"},
+    {name:"Self-Care Activities",key:"herDailySelfCare"},
+    {name:"Daily Plans",key:"herDailyPlans"},
+    {name:"Calendar Events",key:"herDailyEvents"},
+    {name:"Reminders",key:"herDailyReminders"}
+  ];
+
+  currentReport = data.map(item=>({
+    category:item.name,
+    total:readData(item.key).length
+  }));
+
+  const count = key=>readData(key).length;
+
+  document.getElementById("users").textContent=count("herDailyUsers");
+  document.getElementById("tasks").textContent=count("herDailyTasks");
+  document.getElementById("goals").textContent=count("herDailyGoals");
+  document.getElementById("reviews").textContent=count("herDailyReviews");
+  document.getElementById("notifications").textContent=count("herDailyNotifications");
+  document.getElementById("messages").textContent=count("herDailyContactMessages");
+  document.getElementById("water").textContent=count("herDailyWaterHistory");
+  document.getElementById("selfcare").textContent=count("herDailySelfCare");
+
+  const reviews = readData("herDailyReviews");
+  const average = reviews.length
+    ? reviews.reduce((sum,item)=>sum+Number(item.rating || 0),0)/reviews.length
+    : 0;
+
+  document.getElementById("averageRating").textContent = reviews.length
+    ? "Average rating: " + average.toFixed(1) + " / 5 stars (" + reviews.length + " reviews)"
+    : "No reviews available.";
+
+  document.getElementById("reportTable").innerHTML=currentReport.map(item=>`
+    <tr>
+      <td>${item.category}</td>
+      <td>${item.total}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("reportDate").textContent =
+    "Report generated: " + new Date().toLocaleString();
+}
+
+function downloadCSV(){
+  const rows = [
+    ["HER-DAILY Report"],
+    ["Category","Total Records"],
+    ...currentReport.map(item=>[item.category,item.total])
+  ];
+
+  const csv = rows.map(row=>
+    row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")
+  ).join("\r\n");
+
+  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href=url;
+  link.download="HER-DAILY-Report.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+refreshReport();
+</script>
+</body>
+</html>

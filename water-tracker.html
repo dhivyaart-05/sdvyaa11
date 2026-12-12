@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Tracker | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.water-layout{max-width:950px;margin:30px auto;padding:20px}
+.water-card{background:#f0f8ff;padding:22px;border-radius:15px;margin:15px 0}
+.water-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.water-stat{background:#dceeff;padding:18px;border-radius:12px;text-align:center}
+.water-stat h2{color:#3179b7}
+.water-progress{height:22px;background:#d3e5f5;border-radius:20px;overflow:hidden}
+.water-fill{height:100%;width:0%;background:linear-gradient(90deg,#64aee5,#237bc0);transition:.3s}
+.water-buttons{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.water-item{background:white;padding:15px;border-radius:12px;margin:10px 0}
+.water-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.water-circle{font-size:65px;text-align:center;margin:10px}
+@media(max-width:550px){.water-stats{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="self-care.html">Self-Care</a>
+<a href="period-tracker.html">Period Tracker</a>
+<a href="#" onclick="logout();return false;">Logout</a>
+</nav>
+</header>
+
+<main class="water-layout">
+
+<h1 class="page-title">💧 My Water Tracker</h1>
+<p>Stay hydrated and build a healthy daily routine.</p>
+
+<section class="water-card">
+<div class="water-circle">💧</div>
+<h2 style="text-align:center">Today's Water Intake</h2>
+
+<div class="water-stats">
+<div class="water-stat">
+<h2 id="waterGlasses">0</h2>
+<p>Glasses</p>
+</div>
+
+<div class="water-stat">
+<h2 id="waterML">0</h2>
+<p>Millilitres (ml)</p>
+</div>
+
+<div class="water-stat">
+<h2 id="waterPercent">0%</h2>
+<p>Daily Progress</p>
+</div>
+</div>
+
+<h3 id="waterProgressText">Start drinking water today! 💙</h3>
+
+<div class="water-progress">
+<div class="water-fill" id="waterProgressBar"></div>
+</div>
+
+<p id="waterRemaining"></p>
+</section>
+
+<section class="water-card">
+<h2>🎯 Daily Water Target</h2>
+
+<form id="waterTargetForm">
+<div class="form-group">
+<label>Daily Target (ml)</label>
+<input type="number" id="waterTarget" min="250" max="10000" step="250" value="2000" required>
+</div>
+
+<button class="action-btn" type="submit">💾 Save Target</button>
+</form>
+
+<p id="targetMessage"></p>
+</section>
+
+<section class="water-card">
+<h2>➕ Add Water Intake</h2>
+
+<div class="water-buttons">
+<button class="action-btn" onclick="quickAdd(250)">+ 250 ml 💧</button>
+<button class="action-btn" onclick="quickAdd(500)">+ 500 ml 🥛</button>
+<button class="action-btn" onclick="quickAdd(750)">+ 750 ml</button>
+</div>
+
+<form id="waterForm">
+<input type="hidden" id="waterRecordId">
+
+<div class="form-group">
+<label>Amount (ml)</label>
+<input type="number" id="waterAmount" min="1" max="5000" placeholder="Example: 250" required>
+</div>
+
+<div class="form-group">
+<label>Time</label>
+<input type="time" id="waterTime" required>
+</div>
+
+<div class="form-group">
+<label>Notes</label>
+<input type="text" id="waterNotes" placeholder="Example: After breakfast">
+</div>
+
+<button class="action-btn" type="submit" id="waterSubmit">➕ Add Water</button>
+<button class="action-btn delete-btn" type="button" onclick="resetWaterForm()">Clear</button>
+
+<p id="waterMessage"></p>
+</form>
+</section>
+
+<section class="water-card">
+<h2>📊 Water Intake History</h2>
+
+<div class="form-group">
+<label>Choose Date</label>
+<input type="date" id="waterHistoryDate">
+</div>
+
+<button class="action-btn" onclick="showTodayWater()">Today</button>
+<button class="action-btn" onclick="showAllWater()">All History</button>
+
+<div id="waterHistory"></div>
+</section>
+
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+
+<script>
+const WATER_HISTORY_KEY="herDailyWaterHistory";
+const WATER_TARGET_KEY="herDailyWaterTarget";
+const WATER_KEY="herDailyWater";
+
+function localWaterDate(){
+    const d=new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function getWaterHistory(){
+    return JSON.parse(localStorage.getItem(WATER_HISTORY_KEY)||"[]");
+}
+
+function saveWaterHistory(data){
+    localStorage.setItem(WATER_HISTORY_KEY,JSON.stringify(data));
+}
+
+function getWaterTarget(){
+    return Number(localStorage.getItem(WATER_TARGET_KEY))||2000;
+}
+
+function updateWaterSummary(){
+    const today=localWaterDate();
+    const entries=getWaterHistory().filter(x=>x.date===today);
+
+    const total=entries.reduce((sum,x)=>sum+Number(x.amount),0);
+    const target=getWaterTarget();
+    const glasses=total/250;
+    const percentage=Math.min(100,Math.round(total/target*100));
+    const remaining=Math.max(0,target-total);
+
+    document.getElementById("waterGlasses").textContent=
+        Number.isInteger(glasses)?glasses:glasses.toFixed(1);
+
+    document.getElementById("waterML").textContent=total;
+    document.getElementById("waterPercent").textContent=percentage+"%";
+
+    document.getElementById("waterProgressBar").style.width=percentage+"%";
+
+    document.getElementById("waterProgressText").textContent=
+        percentage>=100?"Your daily target has been reached! 💙":
+        "You have completed "+percentage+"% of your target.";
+
+    document.getElementById("waterRemaining").textContent=
+        remaining>0?remaining+" ml remaining to reach your target.":"Daily target achieved!";
+
+    // IMPORTANT: Keep the exact Part 3 dashboard storage format.
+    localStorage.setItem(WATER_KEY,JSON.stringify({
+        date:today,
+        glasses:glasses,
+        totalML:total,
+        targetML:target
+    }));
+}
+
+function addWater(amount,time,notes){
+    if(!Number.isFinite(amount)||amount<=0||amount>5000){
+        alert("Enter an amount between 1 and 5000 ml.");
+        return;
+    }
+
+    const history=getWaterHistory();
+
+    history.push({
+        id:Date.now(),
+        date:localWaterDate(),
+        amount:amount,
+        time:time||new Date().toTimeString().slice(0,5),
+        notes:notes||""
+    });
+
+    saveWaterHistory(history);
+    updateWaterSummary();
+    renderWaterHistory();
+}
+
+function quickAdd(amount){
+    addWater(amount,new Date().toTimeString().slice(0,5),"Quick water intake");
+}
+
+function resetWaterForm(){
+    document.getElementById("waterForm").reset();
+    document.getElementById("waterRecordId").value="";
+    document.getElementById("waterSubmit").textContent="➕ Add Water";
+    document.getElementById("waterTime").value=
+        new Date().toTimeString().slice(0,5);
+}
+
+document.getElementById("waterForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    const id=document.getElementById("waterRecordId").value;
+    const amount=Number(document.getElementById("waterAmount").value);
+    const time=document.getElementById("waterTime").value;
+    const notes=document.getElementById("waterNotes").value.trim();
+
+    if(!Number.isFinite(amount)||amount<=0||amount>5000){
+        alert("Enter an amount between 1 and 5000 ml.");
+        return;
+    }
+
+    let history=getWaterHistory();
+
+    if(id){
+        history=history.map(x=>{
+            if(x.id===Number(id)){
+                x.amount=amount;
+                x.time=time;
+                x.notes=notes;
+            }
+            return x;
+        });
+    }else{
+        history.push({
+            id:Date.now(),
+            date:localWaterDate(),
+            amount:amount,
+            time:time,
+            notes:notes
+        });
+    }
+
+    saveWaterHistory(history);
+    resetWaterForm();
+
+    document.getElementById("waterMessage").textContent=
+        "Water intake saved successfully! 💧";
+
+    updateWaterSummary();
+    renderWaterHistory();
+});
+
+function editWater(id){
+    const record=getWaterHistory().find(x=>x.id===id);
+    if(!record)return;
+
+    if(record.date!==localWaterDate()){
+        alert("You can only edit today's intake using this form.");
+        return;
+    }
+
+    document.getElementById("waterRecordId").value=record.id;
+    document.getElementById("waterAmount").value=record.amount;
+    document.getElementById("waterTime").value=record.time;
+    document.getElementById("waterNotes").value=record.notes||"";
+
+    document.getElementById("waterSubmit").textContent="💾 Update Water";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteWater(id){
+    if(!confirm("Delete this water record?"))return;
+
+    saveWaterHistory(getWaterHistory().filter(x=>x.id!==id));
+
+    updateWaterSummary();
+    renderWaterHistory();
+}
+
+document.getElementById("waterTargetForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    const target=Number(document.getElementById("waterTarget").value);
+
+    if(target<250||target>10000){
+        alert("Enter a target between 250 and 10000 ml.");
+        return;
+    }
+
+    localStorage.setItem(WATER_TARGET_KEY,String(target));
+
+    document.getElementById("targetMessage").textContent=
+        "Your daily target has been updated! 💙";
+
+    updateWaterSummary();
+});
+
+function renderWaterHistory(){
+    const selected=document.getElementById("waterHistoryDate").value;
+    let records=getWaterHistory();
+
+    if(selected){
+        records=records.filter(x=>x.date===selected);
+    }
+
+    records.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+
+    const list=document.getElementById("waterHistory");
+    list.innerHTML="";
+
+    if(!records.length){
+        list.textContent="No water records found.";
+        return;
+    }
+
+    records.forEach(x=>{
+        const card=document.createElement("div");
+        card.className="water-item";
+
+        const heading=document.createElement("h3");
+        heading.textContent="💧 "+x.amount+" ml";
+
+        const detail=document.createElement("p");
+        detail.textContent="📅 "+x.date+" | ⏰ "+x.time;
+
+        const notes=document.createElement("p");
+        notes.textContent=x.notes||"No notes";
+
+        const actions=document.createElement("div");
+        actions.className="water-actions";
+
+        if(x.date===localWaterDate()){
+            actions.innerHTML=`
+            <button class="action-btn" onclick="editWater(${x.id})">✏️ Edit</button>
+            <button class="action-btn delete-btn" onclick="deleteWater(${x.id})">🗑️ Delete</button>`;
+        }else{
+            actions.innerHTML=`
+            <button class="action-btn delete-btn" onclick="deleteWater(${x.id})">🗑️ Delete</button>`;
+        }
+
+        card.append(heading,detail,notes,actions);
+        list.appendChild(card);
+    });
+}
+
+function showTodayWater(){
+    document.getElementById("waterHistoryDate").value=localWaterDate();
+    renderWaterHistory();
+}
+
+function showAllWater(){
+    document.getElementById("waterHistoryDate").value="";
+    renderWaterHistory();
+}
+
+document.getElementById("waterHistoryDate").addEventListener("change",renderWaterHistory);
+
+document.getElementById("waterTarget").value=getWaterTarget();
+document.getElementById("waterTime").value=
+    new Date().toTimeString().slice(0,5);
+
+document.getElementById("waterHistoryDate").value=localWaterDate();
+
+updateWaterSummary();
+renderWaterHistory();
+</script>
+
+</body>
+</html>

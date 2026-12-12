@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff5f8;color:#49343e;font-family:Arial,sans-serif;transition:.2s}
+header{background:#d96b91;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header a{color:white;text-decoration:none;margin:5px;font-weight:bold}
+main{max-width:850px;margin:30px auto;padding:0 16px}
+.panel{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 15px #0000000d}
+h1,h2{color:#a9436a}
+button{border:0;border-radius:8px;padding:11px 16px;margin:4px;background:#d96b91;color:white;cursor:pointer}
+.danger{background:#c7465c}
+select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #e5bdcc;border-radius:9px;font-size:15px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 0;border-bottom:1px solid #f2dce5}
+.setting-row:last-child{border-bottom:0}
+.setting-row input{width:20px;height:20px;accent-color:#d96b91}
+.small{font-size:13px;color:#806b76}
+.success{background:#e7f8ed;color:#24643a;padding:12px;border-radius:8px;display:none;margin-bottom:12px}
+
+/* Theme choices */
+body.theme-rose{background:#fff5f8;color:#49343e}
+body.theme-lavender{background:#f4efff;color:#41365b}
+body.theme-lavender header{background:#8872bd}
+body.theme-lavender h1,body.theme-lavender h2{color:#66509b}
+body.theme-mint{background:#effaf5;color:#345448}
+body.theme-mint header{background:#5a9e82}
+body.theme-mint h1,body.theme-mint h2{color:#39765e}
+body.theme-dark{background:#24212a;color:#f7edf4}
+body.theme-dark .panel{background:#393440;color:#f7edf4}
+body.theme-dark header{background:#514052}
+body.theme-dark h1,body.theme-dark h2{color:#f3a9ca}
+body.theme-dark .small{color:#ddc5d4}
+body.theme-dark .setting-row{border-color:#5b4c5a}
+</style>
+</head>
+<body>
+
+<header>
+  <h2 style="color:white;margin:0">🌷 HER-DAILY</h2>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="profile.html">Profile</a>
+    <a href="about.html">About</a>
+  </nav>
+</header>
+
+<main>
+  <h1>⚙️ Settings</h1>
+  <p>Personalise your HER-DAILY experience.</p>
+
+  <section class="panel">
+    <h2>🎨 Appearance</h2>
+    <label for="themeSelect">Choose your website theme</label>
+    <select id="themeSelect">
+      <option value="rose">Rose Pink</option>
+      <option value="lavender">Lavender</option>
+      <option value="mint">Mint Green</option>
+      <option value="dark">Dark Mode</option>
+    </select>
+
+    <label for="fontSize">Choose font size</label>
+    <select id="fontSize">
+      <option value="15px">Small</option>
+      <option value="17px">Medium</option>
+      <option value="19px">Large</option>
+    </select>
+  </section>
+
+  <section class="panel">
+    <h2>🔔 Preferences</h2>
+
+    <div class="setting-row">
+      <div>
+        <strong>Notifications</strong>
+        <div class="small">Allow notification preferences in the app.</div>
+      </div>
+      <input type="checkbox" id="notificationsEnabled">
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <strong>Daily Reminders</strong>
+        <div class="small">Enable your daily reminder preference.</div>
+      </div>
+      <input type="checkbox" id="remindersEnabled">
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <strong>Sound Effects</strong>
+        <div class="small">Enable sound preference for the app.</div>
+      </div>
+      <input type="checkbox" id="soundEnabled">
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <strong>Show Welcome Message</strong>
+        <div class="small">Display a welcome message on supported pages.</div>
+      </div>
+      <input type="checkbox" id="welcomeEnabled">
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>🔐 Account & Privacy</h2>
+    <p>Your prototype stores information in this browser. Avoid saving real passwords or private information here.</p>
+    <p class="small">A secure password change needs a backend authentication system. This demonstration does not change account passwords.</p>
+    <button type="button" onclick="showPrivacyInfo()">Privacy Information</button>
+  </section>
+
+  <section class="panel">
+    <h2>💾 Save Settings</h2>
+    <div id="successMessage" class="success" role="status">Your settings have been saved!</div>
+    <button type="button" onclick="saveSettings()">Save Preferences</button>
+    <button type="button" class="danger" onclick="resetSettings()">Reset Settings</button>
+  </section>
+</main>
+
+<script>
+const SETTINGS_KEY = "herDailySettings";
+
+const defaultSettings = {
+  theme:"rose",
+  fontSize:"15px",
+  notificationsEnabled:true,
+  remindersEnabled:true,
+  soundEnabled:false,
+  welcomeEnabled:true
+};
+
+function loadSettings(){
+  try{
+    return {...defaultSettings,...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")};
+  }catch{
+    return {...defaultSettings};
+  }
+}
+
+function applySettings(settings){
+  document.body.classList.remove(
+    "theme-rose","theme-lavender","theme-mint","theme-dark"
+  );
+
+  const allowedThemes = ["rose","lavender","mint","dark"];
+  const theme = allowedThemes.includes(settings.theme) ? settings.theme : "rose";
+
+  document.body.classList.add("theme-"+theme);
+  document.body.style.fontSize = settings.fontSize || "15px";
+
+  document.getElementById("themeSelect").value = theme;
+  document.getElementById("fontSize").value = settings.fontSize || "15px";
+
+  document.getElementById("notificationsEnabled").checked =
+    settings.notificationsEnabled !== false;
+  document.getElementById("remindersEnabled").checked =
+    settings.remindersEnabled !== false;
+  document.getElementById("soundEnabled").checked =
+    settings.soundEnabled === true;
+  document.getElementById("welcomeEnabled").checked =
+    settings.welcomeEnabled !== false;
+}
+
+function getFormSettings(){
+  return {
+    theme:document.getElementById("themeSelect").value,
+    fontSize:document.getElementById("fontSize").value,
+    notificationsEnabled:document.getElementById("notificationsEnabled").checked,
+    remindersEnabled:document.getElementById("remindersEnabled").checked,
+    soundEnabled:document.getElementById("soundEnabled").checked,
+    welcomeEnabled:document.getElementById("welcomeEnabled").checked
+  };
+}
+
+function saveSettings(){
+  const settings = getFormSettings();
+  localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));
+  applySettings(settings);
+
+  const message = document.getElementById("successMessage");
+  message.style.display="block";
+  message.textContent="Your settings have been saved!";
+}
+
+function resetSettings(){
+  if(!confirm("Reset all settings to default?"))return;
+  localStorage.setItem(SETTINGS_KEY,JSON.stringify(defaultSettings));
+  applySettings(defaultSettings);
+  document.getElementById("successMessage").style.display="block";
+  document.getElementById("successMessage").textContent="Settings have been reset.";
+}
+
+function showPrivacyInfo(){
+  alert(
+    "HER-DAILY prototype privacy information:\n\n"+
+    "Your settings are stored in this browser using LocalStorage.\n"+
+    "They are not automatically sent to a server.\n"+
+    "Do not use real passwords or sensitive personal information in this prototype."
+  );
+}
+
+/* Preview the selected theme immediately */
+document.getElementById("themeSelect").addEventListener("change",()=>{
+  const settings = getFormSettings();
+  applySettings(settings);
+});
+
+document.getElementById("fontSize").addEventListener("change",()=>{
+  document.body.style.fontSize = document.getElementById("fontSize").value;
+});
+
+/* Apply saved preferences whenever this page opens */
+applySettings(loadSettings());
+</script>
+</body>
+</html>

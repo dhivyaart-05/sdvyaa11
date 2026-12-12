@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Period Tracker | HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.period-layout{max-width:950px;margin:30px auto;padding:20px}
+.period-card{background:#fff0f5;padding:20px;border-radius:15px;margin:15px 0}
+.period-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.period-stat{background:#fce0eb;padding:18px;text-align:center;border-radius:12px}
+.period-stat h2{color:#ae4773}
+.period-item{background:#fff;padding:17px;border-radius:12px;margin:12px 0}
+.period-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.period-warning{background:#fff4dc;padding:14px;border-radius:10px;color:#76521c}
+@media(max-width:550px){.period-stats{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<header class="main-header">
+<a href="dashboard.html" class="logo">🌸 HER-DAILY</a>
+<nav>
+<a href="dashboard.html">Dashboard</a>
+<a href="self-care.html">Self-Care</a>
+<a href="water-tracker.html">Water</a>
+</nav>
+</header>
+
+<main class="period-layout">
+
+<h1 class="page-title">🌺 My Period Tracker</h1>
+<p>Keep a private record of your menstrual cycle.</p>
+
+<section class="period-card">
+<h2>My Cycle Overview</h2>
+
+<div class="period-stats">
+<div class="period-stat">
+<h2 id="periodLast">--</h2>
+<p>Last Period Start</p>
+</div>
+
+<div class="period-stat">
+<h2 id="periodLength">--</h2>
+<p>Average Cycle Length</p>
+</div>
+
+<div class="period-stat">
+<h2 id="periodNext">--</h2>
+<p>Estimated Next Start</p>
+</div>
+</div>
+<p id="periodEstimateNote"></p>
+</section>
+
+<section class="period-card">
+<h2>➕ Record Period</h2>
+
+<form id="periodForm">
+<input type="hidden" id="periodId">
+
+<div class="form-group">
+<label>Period Start Date</label>
+<input type="date" id="periodStart" required>
+</div>
+
+<div class="form-group">
+<label>Period End Date</label>
+<input type="date" id="periodEnd">
+</div>
+
+<div class="form-group">
+<label>Average Cycle Length (days)</label>
+<input type="number" id="cycleLength" min="15" max="60" value="28" required>
+</div>
+
+<div class="form-group">
+<label>Symptoms</label>
+<select id="periodSymptoms" multiple size="5">
+<option value="Cramps">Cramps</option>
+<option value="Headache">Headache</option>
+<option value="Bloating">Bloating</option>
+<option value="Fatigue">Fatigue</option>
+<option value="Mood Changes">Mood Changes</option>
+<option value="Back Pain">Back Pain</option>
+<option value="No Symptoms">No Symptoms</option>
+</select>
+<small>Hold Ctrl (Windows) to select multiple symptoms.</small>
+</div>
+
+<div class="form-group">
+<label>Personal Notes</label>
+<textarea id="periodNotes" placeholder="Write your personal notes..."></textarea>
+</div>
+
+<button type="submit" class="action-btn" id="periodSubmit">➕ Save Record</button>
+<button type="button" class="action-btn delete-btn" onclick="resetPeriodForm()">Clear</button>
+
+<p id="periodMessage" class="success-message"></p>
+</form>
+</section>
+
+<section class="period-card">
+<h2>My Period History</h2>
+<div id="periodHistory"></div>
+</section>
+
+<section class="period-card period-warning">
+<h3>💗 Important Information</h3>
+<p>Cycle dates and next-period dates are estimates only. Menstrual cycles can naturally vary. This tracker is for personal record keeping and is not a medical diagnosis or contraception method.</p>
+</section>
+
+</main>
+
+<footer>© 2026 HER-DAILY 🌸</footer>
+
+<script src="script.js"></script>
+
+<script>
+const PERIOD_KEY="herDailyPeriods";
+const CYCLE_KEY="herDailyCycleLength";
+
+function getPeriods(){
+    return JSON.parse(localStorage.getItem(PERIOD_KEY)||"[]");
+}
+
+function savePeriods(data){
+    localStorage.setItem(PERIOD_KEY,JSON.stringify(data));
+}
+
+function resetPeriodForm(){
+    document.getElementById("periodForm").reset();
+    document.getElementById("periodId").value="";
+    document.getElementById("cycleLength").value=
+        localStorage.getItem(CYCLE_KEY)||28;
+    document.getElementById("periodSubmit").textContent="➕ Save Record";
+}
+
+document.getElementById("periodForm").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    let periods=getPeriods();
+    const id=document.getElementById("periodId").value;
+
+    const start=document.getElementById("periodStart").value;
+    const end=document.getElementById("periodEnd").value;
+    const cycle=Number(document.getElementById("cycleLength").value);
+
+    if(end&&end<start){
+        alert("End date cannot be earlier than start date.");
+        return;
+    }
+
+    if(cycle<15||cycle>60){
+        alert("Please enter a cycle length between 15 and 60 days.");
+        return;
+    }
+
+    const symptoms=Array.from(
+        document.getElementById("periodSymptoms").selectedOptions
+    ).map(option=>option.value);
+
+    const record={
+        id:id?Number(id):Date.now(),
+        start:start,
+        end:end,
+        cycleLength:cycle,
+        symptoms:symptoms,
+        notes:document.getElementById("periodNotes").value.trim()
+    };
+
+    if(id){
+        periods=periods.map(p=>p.id===Number(id)?record:p);
+    }else{
+        periods.push(record);
+    }
+
+    savePeriods(periods);
+    localStorage.setItem(CYCLE_KEY,String(cycle));
+
+    resetPeriodForm();
+
+    document.getElementById("periodMessage").textContent=
+        "Period record saved successfully! 🌸";
+
+    renderPeriods();
+});
+
+function editPeriod(id){
+    const p=getPeriods().find(x=>x.id===id);
+    if(!p)return;
+
+    document.getElementById("periodId").value=p.id;
+    document.getElementById("periodStart").value=p.start;
+    document.getElementById("periodEnd").value=p.end||"";
+    document.getElementById("cycleLength").value=p.cycleLength;
+    document.getElementById("periodNotes").value=p.notes||"";
+
+    const select=document.getElementById("periodSymptoms");
+    Array.from(select.options).forEach(option=>{
+        option.selected=(p.symptoms||[]).includes(option.value);
+    });
+
+    document.getElementById("periodSubmit").textContent="💾 Update Record";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deletePeriod(id){
+    if(!confirm("Delete this period record?"))return;
+    savePeriods(getPeriods().filter(p=>p.id!==id));
+    renderPeriods();
+}
+
+function addDays(dateString,days){
+    const d=new Date(dateString+"T12:00:00");
+    d.setDate(d.getDate()+days);
+    return d;
+}
+
+function formatDate(date){
+    return date.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"});
+}
+
+function renderPeriods(){
+    const periods=getPeriods().sort((a,b)=>b.start.localeCompare(a.start));
+
+    const last=periods[0];
+
+    document.getElementById("periodLast").textContent=
+        last?formatDate(new Date(last.start+"T12:00:00")):"--";
+
+    const average=periods.length?
+        Math.round(periods.reduce((sum,p)=>sum+Number(p.cycleLength||28),0)/periods.length):
+        Number(localStorage.getItem(CYCLE_KEY)||28);
+
+    document.getElementById("periodLength").textContent=average+" days";
+
+    document.getElementById("periodNext").textContent=
+        last?formatDate(addDays(last.start,average)):"--";
+
+    document.getElementById("periodEstimateNote").textContent=
+        last?"Estimated from your latest recorded start date. This is not a confirmed prediction.":"Add your first period record to see an estimate.";
+
+    const list=document.getElementById("periodHistory");
+    list.innerHTML="";
+
+    if(!periods.length){
+        list.textContent="No period records yet.";
+        return;
+    }
+
+    periods.forEach(p=>{
+        const card=document.createElement("div");
+        card.className="period-item";
+
+        const heading=document.createElement("h3");
+        heading.textContent="🌸 Period started: "+formatDate(new Date(p.start+"T12:00:00"));
+
+        const end=document.createElement("p");
+        end.textContent="End date: "+(p.end?formatDate(new Date(p.end+"T12:00:00")):"Not recorded");
+
+        const cycle=document.createElement("p");
+        cycle.textContent="Cycle length: "+p.cycleLength+" days";
+
+        const symptoms=document.createElement("p");
+        symptoms.textContent="Symptoms: "+((p.symptoms||[]).join(", ")||"None recorded");
+
+        const notes=document.createElement("p");
+        notes.textContent="Notes: "+(p.notes||"No notes");
+
+        const actions=document.createElement("div");
+        actions.className="period-actions";
+        actions.innerHTML=`
+        <button class="action-btn" onclick="editPeriod(${p.id})">✏️ Edit</button>
+        <button class="action-btn delete-btn" onclick="deletePeriod(${p.id})">🗑️ Delete</button>`;
+
+        card.append(heading,end,cycle,symptoms,notes,actions);
+        list.appendChild(card);
+    });
+}
+
+document.getElementById("periodStart").addEventListener("change",function(){
+    document.getElementById("periodEnd").min=this.value;
+});
+
+renderPeriods();
+resetPeriodForm();
+</script>
+
+</body>
+</html>
