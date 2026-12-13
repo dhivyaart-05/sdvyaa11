@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity History - HER-DAILY</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.history-container {
+    max-width: 1000px;
+    margin: 25px auto;
+    padding: 20px;
+}
+
+.history-header {
+    text-align: center;
+    padding: 30px 15px;
+    background: linear-gradient(135deg, #f8c8dc, #fff0f5);
+    border-radius: 18px;
+    color: #853b60;
+}
+
+.history-card {
+    background: white;
+    color: #63364b;
+    padding: 20px;
+    margin-top: 18px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(150,70,110,.12);
+}
+
+.history-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+    gap: 12px;
+}
+
+.history-controls input,
+.history-controls select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #e6b7cc;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.history-item {
+    background: #fff4f8;
+    border-left: 5px solid #d76b9a;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 10px;
+}
+
+.history-item h3 {
+    color: #a83c70;
+    margin: 0 0 8px;
+}
+
+.history-item p {
+    margin: 6px 0;
+    overflow-wrap: anywhere;
+}
+
+.history-btn {
+    border: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+.delete-btn {
+    background: #f5c1d4;
+    color: #762b4b;
+}
+
+.clear-btn {
+    background: #a83c70;
+    color: white;
+}
+
+.empty-history {
+    text-align: center;
+    padding: 25px;
+    color: #a36b83;
+}
+
+.history-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(130px,1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.stat-box {
+    background: #fff0f5;
+    padding: 18px;
+    text-align: center;
+    border-radius: 12px;
+}
+
+.stat-box strong {
+    display: block;
+    font-size: 25px;
+    color: #a83c70;
+}
+
+.history-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.history-nav a {
+    color: #a83c70;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<main class="history-container">
+
+<nav class="history-nav">
+    <a href="dashboard.html">🏠 Dashboard</a>
+    <a href="daily-planner.html">📅 Planner</a>
+    <a href="todo-list.html">✅ Tasks</a>
+    <a href="reminders.html">🔔 Reminders</a>
+    <a href="self-care.html">🌷 Self-Care</a>
+</nav>
+
+<header class="history-header">
+    <h1>📊 Activity History</h1>
+    <p>Review your daily activities and progress.</p>
+</header>
+
+<section class="history-stats">
+    <div class="stat-box">
+        <strong id="totalCount">0</strong>
+        Total Activities
+    </div>
+    <div class="stat-box">
+        <strong id="todayCount">0</strong>
+        Today's Activities
+    </div>
+    <div class="stat-box">
+        <strong id="typeCount">0</strong>
+        Activity Types
+    </div>
+</section>
+
+<section class="history-card">
+    <h2>🔎 Search and Filter</h2>
+
+    <div class="history-controls">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search activities..."
+            oninput="renderHistory()">
+
+        <select id="typeFilter" onchange="renderHistory()">
+            <option value="all">All Activity Types</option>
+            <option value="planner">Daily Planner</option>
+            <option value="task">To-Do List</option>
+            <option value="calendar">Calendar</option>
+            <option value="reminder">Reminders</option>
+            <option value="goal">Goals</option>
+            <option value="selfcare">Self-Care</option>
+            <option value="water">Water Tracker</option>
+            <option value="period">Period Tracker</option>
+            <option value="other">Other</option>
+        </select>
+
+        <input type="date" id="dateFilter"
+               onchange="renderHistory()">
+    </div>
+</section>
+
+<section class="history-card">
+    <h2>📝 Your Activity Records</h2>
+
+    <div id="historyList"></div>
+
+    <button class="history-btn clear-btn"
+            onclick="clearHistory()">
+        🗑️ Clear All History
+    </button>
+</section>
+
+<footer style="text-align:center;padding:25px;color:#a36b83;">
+    <h3>🌸 HER-DAILY 🌸</h3>
+    <p>Your Daily Life, Your Personal Space.</p>
+</footer>
+
+</main>
+
+<script>
+const HISTORY_KEY = "herDailyActivityHistory";
+
+function getHistory() {
+    try {
+        const data = JSON.parse(
+            localStorage.getItem(HISTORY_KEY) || "[]"
+        );
+        return Array.isArray(data) ? data : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveHistory(records) {
+    localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(records)
+    );
+}
+
+function renderHistory() {
+    const records = getHistory();
+
+    const search = document.getElementById("searchInput")
+        .value.toLowerCase().trim();
+
+    const type = document.getElementById("typeFilter").value;
+    const date = document.getElementById("dateFilter").value;
+
+    const today = localDate();
+
+    document.getElementById("totalCount").textContent =
+        records.length;
+
+    document.getElementById("todayCount").textContent =
+        records.filter(item => item.date === today).length;
+
+    document.getElementById("typeCount").textContent =
+        new Set(records.map(item => item.type)).size;
+
+    const filtered = records.filter(item => {
+        const title = String(item.title || "").toLowerCase();
+        const description = String(item.description || "").toLowerCase();
+
+        const matchesSearch =
+            title.includes(search) ||
+            description.includes(search);
+
+        const matchesType =
+            type === "all" || item.type === type;
+
+        const matchesDate =
+            !date || item.date === date;
+
+        return matchesSearch && matchesType && matchesDate;
+    });
+
+    const list = document.getElementById("historyList");
+
+    if (filtered.length === 0) {
+        list.innerHTML = `
+            <div class="empty-history">
+                <h3>🌷 No activities found</h3>
+                <p>Your matching activity records will appear here.</p>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = filtered.map(item => `
+        <div class="history-item">
+            <h3>${escapeHTML(item.title)}</h3>
+            <p><strong>Category:</strong> ${escapeHTML(item.type)}</p>
+            <p><strong>Date:</strong> ${escapeHTML(item.date)}</p>
+            <p>${escapeHTML(item.description || "No description")}</p>
+            <button class="history-btn delete-btn"
+                onclick="deleteActivity('${escapeHTML(item.id)}')">
+                Delete
+            </button>
+        </div>
+    `).join("");
+}
+
+function deleteActivity(id) {
+    if (!confirm("Delete this activity record?")) return;
+
+    const updated = getHistory().filter(
+        item => String(item.id) !== String(id)
+    );
+
+    saveHistory(updated);
+    renderHistory();
+}
+
+function clearHistory() {
+    if (!confirm("Are you sure you want to delete all activity history?")) {
+        return;
+    }
+
+    saveHistory([]);
+    renderHistory();
+}
+
+function localDate() {
+    const d = new Date();
+
+    return d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+/* Add an activity record from another page using:
+   addActivity("task", "Completed homework", "Finished my task");
+*/
+function addActivity(type, title, description = "") {
+    const records = getHistory();
+
+    records.unshift({
+        id: Date.now().toString() + Math.random().toString(36).slice(2),
+        type: type,
+        title: title,
+        description: description,
+        date: localDate()
+    });
+
+    saveHistory(records);
+    renderHistory();
+}
+
+renderHistory();
+</script>
+
+<script src="script.js"></script>
+
+</body>
+</html>
